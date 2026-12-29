@@ -244,7 +244,7 @@
         }
       }else{
         const beam=a.type==='beam',end={x:a.tx,y:a.ty};
-        if(beam)g.effect('beam',a.x,a.y,{tx:a.tx,ty:a.ty,radius:a.width*2,color:'#ff7948'});
+        if(beam)g.effect('beam',a.x,a.y,{tx:a.tx,ty:a.ty,radius:a.width*2,color:a.color||'#ff7948'});
         else g.effect('boom',a.tx,a.ty,{radius:a.width,color:a.color||'#ff7955'});
         for(const unit of [g.p,g.obj?.ally]){
           if(!unit)continue;

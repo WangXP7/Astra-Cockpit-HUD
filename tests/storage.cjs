@@ -303,7 +303,7 @@ for(const test of [separation,phases,migration,invalid,recovery,writeFailure,two
 function history(){
   const {execFileSync}=require('node:child_process');
   let total=0;
-  for(let minor=0;minor<=7;minor++){
+  for(let minor=0;minor<=8;minor++){
     const tag='v2.'+minor+'.0';
     const scripts=names.filter(name=>minor>=6||name!=='voyages').map(name=>{
       const spec=tag+':flight/'+name+'.js';
@@ -358,7 +358,8 @@ function history(){
     assert.equal(dst.save.data.bank,src.save.data.bank);
     assert.equal(dst.save.data.tech.hull,1);
     assert.equal(dst.save.unlocked(),1);
-    src.save.suspend(main);
+    // After sealing a slot use a fresh run. A stale pre-victory owner cannot overwrite it.
+    assert(src.save.suspend(src.game(0)));
     total++;count++;
     const types=new Set();
     for(const m of src.env.AstraCampaign.missions){

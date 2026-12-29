@@ -6,7 +6,7 @@
   const settings=()=>S.data.settings,canFly=()=>g&&!route&&['battle','jump'].includes(g.flight);
   const keys=new Set(),dt=1/60;
   let g=null,route=null,history=[],pick={id:0,index:0,practice:false,sector:0};
-  let report=null,prev='',joy=null,last=0,acc=0,hudTimer=0,checkpoint=0,uiTime=0,frames=0,fps=60;
+  let resultMark=null,report=null,prev='',joy=null,last=0,acc=0,hudTimer=0,checkpoint=0,uiTime=0,frames=0,fps=60;
   let pending=null,simStart=0,stageID='',autoTimer=0,draftTime=0,smooth=0,warning='';
   const flyKey={KeyR:'scan',KeyQ:'pulse',KeyE:'shield',Space:'dash',KeyC:'drone'};
   const moves=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
@@ -40,13 +40,17 @@
     if(S.warning&&S.warning!==warning)U.toast(S.warning);
     warning=S.warning
   }
+  const slotFor=(id,practice)=>practice?true:missions[id].voyage?'voyage':false;
+  const finished=()=>g&&['defeat','victory'].includes(g.flight);
+  const changed=()=>g&&(finished()?S.mark(slotFor(g.mission.id,g.practice))!==resultMark:S.outdated(g));
+  function conflict(){
+    clearTimeout(autoTimer);show('conflict',true)
+  }
   function refresh(){
     if(S.refresh()){
       A.set(settings());U.sync();
-      if(!g&&!pending)render(true);
-      else if(g&&S.outdated(g)&&!['defeat','victory'].includes(g.flight)){
-        clearTimeout(autoTimer);show('conflict',true)
-      }
+      if(g&&!finished()&&changed())conflict();
+      else if((!g||finished())&&!pending)render(true)
     }
     storageNote()
   }
@@ -56,6 +60,11 @@
     A.pause(!!g&&['battle','jump'].includes(g.flight)&&!!route)
   }
   function render(keep=false){
+    // Another tab may have imported an earlier save while a nested dialog was open.
+    if(route==='entry'&&!S.data.records[pick.id]){back();return}
+    if(route==='brief'&&!pick.practice&&!missions[pick.id].voyage&&pick.id>S.unlocked()){
+      home();U.toast('存档已变更，请从当前星图选择任务');return
+    }
     const top=keep?$('panel').scrollTop:0;
     const focus=keep&&document.activeElement.matches('#panel button:focus-visible')?document.activeElement.dataset:null;
     const p=pick;
@@ -64,6 +73,9 @@
       case 'sim':U.sim();break;
       case 'brief':U.briefing(p.id,p.practice,p.index,p.drill);A.prime(p.sector);break;
       case 'hangar':U.hangar();break;
+      case 'yard':U.yard(p.paint);break;
+      case 'logbook':U.logbook(p.sector);break;
+      case 'entry':U.entry(p.id);break;
       case 'settings':U.settings(!!g);break;
       case 'systems':U.controls(g);break;
       case 'help':U.help(g);break;
@@ -74,8 +86,8 @@
       case 'transit':U.transit(g);break;
       case 'end':U.end(g,report);break;
       case 'retryAsk':U.confirm('重新出发','重开会丢弃本次任务的航段和局内强化。保留任务记录与常驻改装。','retry','重开任务');break;
-      case 'importAsk':U.confirm('导入存档','这会替换本浏览器的战役、自由航程、演练、改装与设置。导入失败时保留原数据。','importOK','导入');break;
-      case 'refundAsk':U.confirm('重置改装','已用点数将全部返还，可重新分配。当前航段不变。','refundOK','返还');break;
+      case 'importAsk':U.confirm('导入存档','这会替换本浏览器的战役、自由航程、演练、改装、涂装、日志与设置。导入失败时保留原数据。','importOK','导入');break;
+      case 'refundAsk':U.confirm('重置改装','常驻改装已用的 '+S.invested+' 点将全部返还。已兑换的涂装和当前航段保持不变。','refundOK','返还');break;
       default:if(g){U.close();U.sync();U.hud(g)}else U.home()
     }
     if(keep)$('panel').scrollTop=top;
@@ -95,6 +107,7 @@
   function back(){
     if(!route){if(g)pause();return}
     if(['upgrade','transit','end','conflict'].includes(route))return;
+    if(route==='importAsk')pending=null;
     const step=history.pop();route=step?.route||null;if(step)pick=step.pick;
     if(!route&&g&&!['battle','jump'].includes(g.flight)){prev='';state();return}
     clearInput();render()
@@ -124,10 +137,12 @@
       music();store();return
     }
     clearInput();U.hud(g);
-    if(phase==='victory'){
-      report=S.seal(g);show('end',true)
-    }else if(phase==='defeat'){
-      S.clear(g.practice?true:g.mission.voyage?'voyage':false,g);show('end',true)
+    if(finished()){
+      S.refresh();
+      if(S.outdated(g)){conflict();return}
+      const slot=slotFor(g.mission.id,g.practice);
+      if(phase==='victory')report=S.seal(g);else S.clear(slot,g);
+      resultMark=S.mark(slot);show('end',true)
     }else{
       store();show(phase,true);
       if(phase==='transit'&&settings().autoJump&&!g.mission.voyage){
@@ -136,13 +151,17 @@
     }
   }
   function enter(game,start=0){
-    g=game;report=null;simStart=start;route=null;history=[];prev='';stageID='';last=acc=0;uiTime=0;clearInput();
+    g=game;report=null;resultMark=null;simStart=start;route=null;history=[];prev='';stageID='';last=acc=0;uiTime=0;clearInput();
     $('home').hidden=true;$('bridge').hidden=false;U.close();display.reset();U.sync();
     if(g.flight!=='battle'){U.stage(g);resize()}
     state();music()
   }
   function start(id,practice,index=0,difficulty=settings().difficulty,variant=settings().variant,drill=false){
-    if(!missions[id]||!missions[id].stages[index]||!practice&&(!missions[id].voyage&&id>S.unlocked()||index!==0))return;
+    if(!missions[id]||!missions[id].stages[index]||!practice&&index!==0)return;
+    S.refresh();
+    // A retry creates a new Flight instance, so check the old owner before replacing it.
+    if((route==='brief'?pick.mark!==S.mark(slotFor(id,practice)):changed())||
+      !practice&&!missions[id].voyage&&id>S.unlocked()){conflict();return}
     const next=new AstraCore.Flight({id,practice,difficulty,variant,tech:S.data.tech,assist:settings().assist,drill},event);
     next.p.throttle=settings().throttle;next.p.power=settings().mode;
     if(index){
@@ -159,7 +178,8 @@
     enter(game,game.simStart||0)
   }
   function brief(id,practice,index=0,root=false){
-    show('brief',root,{id,practice,index,sector:missions[id].sector,voyage:!!missions[id].voyage})
+    S.refresh();
+    show('brief',root,{id,practice,index,sector:missions[id].sector,voyage:!!missions[id].voyage,mark:S.mark(slotFor(id,practice))})
   }
   function toggleFull(){
     try{
@@ -192,7 +212,7 @@
         const practice=type==='simMap'||type==='simVoyages',voyage=type==='voyages'||type==='simVoyages';
         const slot=S.summary(practice?true:voyage?'voyage':false);
         const ix=slot&&!!missions[slot.id].voyage===voyage?slot.id:voyage?72:practice?0:S.unlocked();
-        const sector=route==='map'?pick.sector:missions[ix].sector;
+        const sector=route==='map'||route==='logbook'?pick.sector:missions[ix].sector;
         show('map',false,{id:ix,sector,index:0,practice,voyage});break
       }
       case 'sector':pick.sector=n;render(true);break;
@@ -208,6 +228,7 @@
       case 'resume':load(id==='voyage'?'voyage':!!n);break;
       case 'resumeGame':resumeGame();break;
       case 'next':{
+        S.refresh();if(changed()){conflict();break}
         const ix=g.mission.id+1;home();brief(ix,false);break
       }
       case 'retry':start(g.mission.id,g.practice,simStart,g.difficulty,g.variant,g.drill);break;
@@ -215,6 +236,23 @@
       case 'tactics':case 'sim':case 'help':case 'settings':case 'hangar':case 'retryAsk':case 'systems':
         if(canFly()){store();history=[]}
         show(type);break;
+      case 'yard':show('yard',false,{...pick,paint:id!==''?n:S.data.paint.active});break;
+      case 'previewPaint':{
+        if(!AstraHulls.liveries[n])return;
+        pick.paint=n;render();break
+      }
+      case 'equipPaint':{
+        const owned=S.finish(n).owned;
+        if(S.equip(n)){
+          A.sfx(owned?'click':'level');AstraHulls.prewarm(['pilot'],{variant:settings().variant,livery:n});
+          U.toast(AstraHulls.liveries[n].name+' · 已装配')
+        }
+        render(true);break
+      }
+      case 'logbook':show('logbook',false,{...pick,sector:id!==''?n:missions[S.unlocked()].sector});break;
+      case 'logSector':pick.sector=n;render(true);break;
+      case 'entry':if(S.data.records[n])show('entry',false,{...pick,id:n});break;
+      case 'replayEntry':if(S.data.records[n])brief(n,false);break;
       case 'weapon':setting('variant',n);render(true);break;
       case 'buy':if(S.buy(id)){A.sfx('level');render(true)}break;
       case 'refund':show('refundAsk');break;
@@ -387,7 +425,7 @@
         power:g.p.power,assist:g.p.assist,throttle:g.p.throttle,variant:g.variant,level:g.level,score:g.score,
         kills:g.totalKills,foes:g.enemies.length,ammo:g.ordnance.length,objective:g.objective,hint:g.hint,threats:g.threats.length,offer:g.offer,up:g.up,
         boss:g.boss?.kind,stats:g.stats}:{}),
-      profile:{bank:S.data.bank,next:S.unlocked(),volatile:S.volatile},audio:A.status()}
+      profile:{bank:S.data.bank,next:S.unlocked(),volatile:S.volatile,paint:S.data.paint.active},audio:A.status()}
   }
   globalThis.AstraFlight=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(snapshot()))});
   A.set(settings());home();AstraHulls.prewarm();requestAnimationFrame(frame)

@@ -54,7 +54,12 @@ async function check(){
     await p.reload({waitUntil:'load',timeout:55000});await click('play');
     let restored=await info();assert(restored.stats.casts.scan>0&&restored.t>=before.t-.05);
     if(restored.level===1)await p.waitForFunction(()=>AstraFlight.snapshot().screen==='upgrade');
-    if((await info()).screen==='upgrade')await choose();
+    if((await info()).screen==='upgrade'){
+      const offer=(await info()).offer;
+      await click('home');await click('play');const restoredDraft=await info();
+      assert.equal(restoredDraft.screen,'upgrade');assert.deepEqual(restoredDraft.offer,offer);
+      await choose();
+    }
     const upgraded=await info();assert(upgraded.level>=2&&upgraded.stats.picks.length);
     await p.keyboard.press('p');await click('home');
     await p.setViewportSize({width:390,height:844});await click('sim');await click('rule','survey');await click('start');

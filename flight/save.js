@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const {masters,guns,Flight}=AstraCore;
-  const prefix='astra.beacon.', schema='ASTRA-flight', edition=3;
+  const prefix='astra.beacon.', schema='ASTRA-flight', edition=4;
   const keys=['flight','sim','voyage'];
   const slotOf=mode=>mode==='voyage'?2:mode?1:0;
   const runOf=game=>game.practice?1:game.mission.voyage?2:0;
@@ -13,7 +13,12 @@
   const supported=v=>integer(v,edition)&&v>0;
   const own=(o,k)=>Object.hasOwn(o,k);
   const defaultSettings=()=>({music:.42,fx:.62,mute:false,reduced:!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,density:'auto',difficulty:'normal',variant:0,assist:false,throttle:64,mode:'balanced',damage:true,autoJump:false});
-  const blank=()=>({version:edition,settings:defaultSettings(),records:{},tech:{},bank:0,earned:0,seen:[],stats:{kills:0,score:0,time:0,missions:0},guide:false});
+  // Fixed prices. All finishes and permanent upgrades together cost 406 points.
+  const costs=Object.freeze([0,5,12,16,19,24,28,30,32,34,36,38,42]);
+  const blank=()=>({version:edition,settings:defaultSettings(),records:{},tech:{},bank:0,earned:0,seen:[],stats:{kills:0,score:0,time:0,missions:0},guide:false,paint:{owned:[],active:0}});
+  const visited=(id,p)=>id===0||AstraCampaign.missions.some(m=>m.sector===id-1&&p.records[m.id]);
+  const bought=(id,p)=>id===0||p.paint.owned.includes(id);
+  const invested=p=>Object.values(p.tech).reduce((sum,n)=>sum+n*(n+1)/2,0);
   const empty=()=>({schema,version:edition,profile:blank(),slots:[null,null,null],revision:0,marks:[0,0,0]});
   function requireData(ok){
     if(!ok)throw Error('存档数据不完整或版本不兼容');
@@ -31,7 +36,18 @@
     for(const [k,v] of Object.entries(data.records)){
       requireData(/^(0|[1-9]\d{0,2})$/.test(k)&&AstraCampaign.missions[k]&&object(v)&&integer(v.score)&&
         integer(v.stars,3)&&v.stars>0&&number(v.time)&&integer(v.weapon??0,guns.length-1));
-      clean.records[k]={score:v.score,stars:v.stars,time:v.time,weapon:v.weapon??0};
+      const mission=AstraCampaign.missions[k];
+      const record=clean.records[k]={score:v.score,stars:v.stars,time:v.time,weapon:v.weapon??0};
+      if(own(v,'best')){
+        const a=v.best;
+        requireData(object(a)&&integer(a.weapon,guns.length-1)&&typeof a.difficulty==='string'&&own(AstraCore.modes,a.difficulty)&&
+          integer(a.kills)&&integer(a.combo)&&number(a.time)&&integer(a.paint,12));
+        record.best={weapon:a.weapon,difficulty:a.difficulty,kills:a.kills,combo:a.combo,time:a.time,paint:a.paint}
+      }
+      if(own(v,'routes')){
+        requireData(mission.voyage&&integer(v.routes,15));
+        record.routes=v.routes
+      }
     }
     requireData((!own(data,'tech')||object(data.tech))&&(!own(data,'stats')||object(data.stats)));
     let spent=0;
@@ -48,7 +64,16 @@
     clean.guide=data.guide===true;
     clean.bank=data.bank;
     // Early exports did not record gross income. Refund the triangular purchase costs.
-    clean.earned=data.earned??(data.version<edition?clean.bank+spent:null);
+    if(data.version>=4||own(data,'paint')){
+      const paint=data.paint;
+      requireData(object(paint)&&integer(paint.active,12)&&Array.isArray(paint.owned)&&paint.owned.length<=12&&
+        new Set(paint.owned).size===paint.owned.length&&paint.owned.every(n=>integer(n,12)&&n>0&&visited(n,clean)));
+      clean.paint={active:paint.active,owned:[...paint.owned]};
+      requireData(bought(paint.active,clean));
+      for(const id of clean.paint.owned)spent+=costs[id]
+    }
+    for(const r of Object.values(clean.records))if(r.best)requireData(bought(r.best.paint,clean)&&r.weapon===r.best.weapon&&r.time<=r.best.time);
+    clean.earned=data.earned??(data.version<3?clean.bank+spent:null);
     requireData(integer(clean.earned,1200)&&clean.earned===clean.bank+spent);
     return clean;
   }
@@ -80,7 +105,7 @@
   }
   function decode(data,local=false){
     requireData(object(data)&&data.schema===schema&&supported(data.version)&&Array.isArray(data.slots)&&
-      data.profile?.version===data.version&&(data.slots.length===3||data.version<edition&&data.slots.length===2));
+      data.profile?.version===data.version&&(data.slots.length===3||data.version<3&&data.slots.length===2));
     const next=empty();
     next.profile=normalize(data.profile);
     next.slots=data.slots.map((slot,i)=>{
@@ -222,9 +247,26 @@
     next.profile.bank-=level+1;next.profile.tech[key]=level+1;
     commit(next);return true;
   }
+  function finish(id){
+    const p=state.profile,valid=integer(id,12),owned=valid&&bought(id,p),open=valid&&visited(id,p);
+    return {owned,open,cost:valid?costs[id]:0,active:p.paint.active===id,
+      available:open&&(owned||p.bank>=costs[id])}
+  }
+  function equip(id){
+    refresh();
+    const stateNow=finish(id);
+    if(!stateNow.available||stateNow.active)return false;
+    const next=draft(),p=next.profile;
+    if(!stateNow.owned){
+      p.bank-=stateNow.cost;p.paint.owned.push(id)
+    }
+    p.paint.active=id;
+    commit(next,{terminal:true});
+    return true
+  }
   function refund(){
     refresh();const next=draft();
-    next.profile.bank=next.profile.earned;next.profile.tech={};
+    next.profile.bank+=invested(next.profile);next.profile.tech={};
     return commit(next);
   }
   function outdated(game){return !!game&&owners.has(game)&&owners.get(game)!==state.marks[runOf(game)]}
@@ -242,15 +284,26 @@
     const score=Math.round(game.score*game.mode.bonus);
     if(!allowed(game,i))return {stars,score,bonus:0,first:false};
     const bonus=game.practice?0:(!before?2+(game.last&&game.mission.boss?2:0):0)+Math.max(0,stars-(before?.stars||0));
+    const newSector=!game.practice&&!visited(game.mission.sector+1,state.profile);
     const next=draft(),p=next.profile;
     editSlot(next,i,null);
     if(!game.practice){
       p.earned+=bonus;p.bank+=bonus;
-      p.records[id]={stars:Math.max(before?.stars||0,stars),score:Math.max(score,before?.score||0),time:Math.min(before?.time||Infinity,game.t),weapon:game.variant};
+      const high=!before||score>before.score;
+      const record=p.records[id]={stars:Math.max(before?.stars||0,stars),score:Math.max(score,before?.score||0),
+        time:Math.min(before?.time??Infinity,game.t),weapon:high?game.variant:before.weapon};
+      if(high)record.best={weapon:game.variant,difficulty:game.difficulty,kills:game.totalKills,combo:game.topCombo,
+        time:game.t,paint:p.paint.active};
+      else if(before.best)record.best=before.best;
+      if(game.mission.voyage){
+        record.routes=before?.routes||0;
+        const a=game.route[1],b=game.route[5];
+        if(integer(a,1)&&integer(b,1))record.routes|=1<<(2*a+b)
+      }
       p.stats.kills+=game.totalKills;p.stats.time+=game.t;p.stats.score+=score;p.stats.missions++;
     }
     commit(next,{terminal:true});
-    return {stars,score,bonus,first:!before&&!game.practice};
+    return {stars,score,bonus,first:!before&&!game.practice,high:!game.practice&&(!before||score>before.score),newSector};
   }
   function suspend(game){
     if(!game||!['battle','upgrade','transit','jump'].includes(game.flight))return false;
@@ -293,6 +346,6 @@
     next.revision=state.revision+1;next.marks.fill(next.revision);
     return commit(next,{replace:true,terminal:true});
   }
-  globalThis.AstraSave={save,buy,refund,seal,suspend,resume,summary,unlocked,dump,importSave,clear,refresh,
-    outdated,get data(){return state.profile},get volatile(){return !!(dirty||blocked||unreadable)},get warning(){return warning}};
+  globalThis.AstraSave={save,buy,refund,finish,equip,get invested(){return invested(state.profile)},seal,suspend,resume,summary,unlocked,dump,importSave,clear,refresh,
+    mark(mode){return state.marks[slotOf(mode)]},outdated,get data(){return state.profile},get volatile(){return !!(dirty||blocked||unreadable)},get warning(){return warning}};
 })();

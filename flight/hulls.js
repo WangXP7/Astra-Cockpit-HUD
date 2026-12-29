@@ -7,6 +7,24 @@
   const aqua = '#4ffbff', gold = '#ffb535', violet = '#d985ff', vermilion = '#ff593b';
   const armament = [aqua, gold, violet];
   const accents = ['#d45218', '#c36a24', '#c85b1d', '#d96329', '#c34319', '#d46e27'];
+  // Index zero is the original ceramic finish. Sector finishes follow campaign order.
+  // Only the name, paint chip and description are needed by the hangar.
+  const finishes=[
+    ['原厂象牙','#e8e1cf','象牙白陶瓷覆板配橙色斜纹，保留出厂双蓝焰。','#d45218','#ffc777'],
+    ['港湾灯塔','#337fd9','港蓝机身印着白色船锚，双道白线延伸至翼梢。','#e4f8ff','#ffcc59'],
+    ['裂帆警戒','#f5b333','矿黄色翼面刻着交叉镐，黑色警戒带绕过引擎。','#232640','#fff6a3'],
+    ['曙光回声','#ee779d','蔷薇色机翼上排着三道波纹，像初次接通的电台。','#fff1d3','#aafff8'],
+    ['雷海闪电','#7252ce','紫色机翼被青白闪电划开，翼尖亮起两束电光。','#73ffff','#77faff'],
+    ['沉钟铜绿','#21a496','铜绿外壳镶金色钟徽，弧线沿后翼一层层散开。','#ffe092','#ffbc65'],
+    ['霜镜冰棱','#b7edff','冰白护甲刻有六角雪花，深蓝棱线在翼根相交。','#18438e','#7af9ff'],
+    ['温室新芽','#9dd647','黄绿色舱肩长出叶片，墨绿叶脉沿着翼面舒展。','#174a43','#edff84'],
+    ['暗港弯月','#354366','深靛机身缀着金色弯月，一列星光沿双翼排开。','#ffd37c','#ffd37c'],
+    ['盐环紫晶','#d8a8fc','淡紫晶壳切出菱形暗纹，翼端往外透出粉色光。','#623792','#ffbcf5'],
+    ['双影折光','#29d0dc','左舷青蓝右舷朱红，镜像箭头向两边折返。','#eafaff','#82fbff'],
+    ['白冠流火','#e9472d','赤红护甲压住金色火舌，翼尖留着熔炉的余光。','#ffdb72','#ff9d42'],
+    ['归航星灯','#f4d896','香槟金双翼嵌入绛红星轨，四芒星指向归途。','#8d2440','#9aefff']
+  ].map(([name,color,desc,trim,light])=>({name,color,desc,trim,light}));
+  const liveries=Object.freeze(finishes.map(({name,color,desc})=>Object.freeze({name,color,desc})));
   const hues = {drone:aqua,freighter:'#78ffde',station:aqua,scout:vermilion,lancer:'#ff7d52',gunner:gold,
     warden:'#fb679f',mine:'#ff432e',splitter:'#c876ff',carrier:'#ffc344',weaver:'#a880fc',
     leviathan:'#ff6243',citadel:'#ffbc52',oracle:'#e081ff',rock:'#f09e4d',
@@ -94,44 +112,200 @@
   function pair(ctx,fn){
     for (const s of [-1,1]) { ctx.save();ctx.scale(s,1);fn(paint(ctx,s));ctx.restore(); }
   }
-  function pilot(ctx,v,palette){
-    const p=paint(ctx), col=armament[v], trim=accents[palette];
+  // Paint the flight surfaces before panel gaps, mounting hardware and rivets.
+  // The same stencil is used at hangar and combat resolutions.
+  function markings(ctx,id,sign,area,face,base,trim){
+    const {path,line,ring,dot,grad}=paint(ctx,sign);
+    ctx.save();
+    ctx.clip(new Path2D(face));
+    // The outer wing is largely behind the missile rack. Repeat its pattern on
+    // the engine shoulders and the flaps so even a fully loaded ship reads well.
+    if(area==='shoulder'){
+      ctx.translate(18,-19);
+      ctx.transform(.84,0,.16,1,0,0);
+    }else if(area==='flap'){
+      ctx.translate(47,35);
+      ctx.transform(1.42,.82,-.12,.58,0,0);
+    }else{
+      ctx.translate(39,-12);
+      ctx.transform(1.7,1.24,-.03,1,0,0);
+    }
+    const pigment=grad(0,2,25,37,pale(trim,.14),trim,alloy(trim,.22));
+    const pin=pale(base,.86);
+    switch(id){
+      case 1: // Painted naval identification bars.
+        path('M-6 15L44 1V11L-6 25Z M-6 29L44 15V19L-6 33Z',pigment);
+        break;
+      case 2:
+        for(let i=-3;i<4;i++)line('M-6 '+(i*17)+'l55 34',trim,7.8);
+        break;
+      case 3:
+        for(const r of [9,19,28])ring(-3,23,r,-1.52,1.48,pigment,4.8);
+        dot(0,23,3,pin);
+        break;
+      case 4:
+        path('M24 -8L3 19L14 17L1 42L35 10L22 11L38 -9Z',pigment);
+        path('M25 -7L10 14L18 13L9 31L28 10L19 13Z','#ffffff9c');
+        break;
+      case 5:
+        path('M-6 12Q10 32 38 3V10Q12 41 -6 19Z',pigment);
+        line('M-6 23Q12 44 39 15M-6 8Q10 26 39 -2',trim,2.3);
+        break;
+      case 6:
+        path('M-5 5L13 15L25 -5L23 11L35 4L20 24L31 47L14 29L-4 48L8 25Z',pigment);
+        line('M-5 -4L14 6L14 14M0 44L14 34L23 39',trim,1.6);
+        break;
+      case 7:
+        path('M28 -4Q3 0 4 31Q32 32 28 -4Z',pigment);
+        line('M3 37L23 6M14 19L14 12M11 25L22 21M17 14L22 13',base,2);
+        break;
+      case 8:
+        path('M-8 11L44 26V31L-8 16Z',trim);
+        for(let i=0;i<3;i++){
+          const x=5+10*i,y=8+3*i;
+          path('M'+x+' '+(y-5)+'l1.5 3.5l3.5 1.5l-3.5 1.5l-1.5 4l-1.5 -4l-3.5 -1.5l3.5 -1.5Z',pin);
+        }
+        break;
+      case 9:
+        path('M-4 16L12 -5L30 17L13 42Z',pigment);
+        path('M3 17L13 4L24 17L13 32Z',base);
+        path('M7 17L13 9L19 17L13 25Z',trim);
+        line('M-8 10L1 0M23 42L34 25',trim,2.3);
+        break;
+      case 10:
+        path('M-7 -6L18 6V16L-7 4Z M-7 6L21 20L2 44L2 33L11 23L-7 15Z',pigment);
+        line('M31 -5V33',ink,4);
+        break;
+      case 11:
+        path('M-4 42L5 -8Q5 27 15 6L16 -9Q31 8 16 27L30 15L21 52Z',pigment);
+        path('M4 47L6 14Q12 36 19 16L14 43Z',base);
+        break;
+      case 12:
+        path('M-8 5Q12 -2 44 29L33 32Q12 9 -8 14Z',pigment);
+        line('M-8 19Q14 13 36 38',trim,2.2);
+        dot(14,15,6,trim);
+        path('M14 7L16 13L22 15L16 17L14 23L12 17L6 15L12 13Z',pin);
+        break;
+    }
+    ctx.restore();
+  }
+  function insignia(ctx,id,base,trim){
+    const {path,line,dot,ring}=paint(ctx);
+    ctx.save();ctx.translate(0,51);
+    path('M-9 -11L0 -9L9 -11L8 7L0 12L-8 7Z',alloy(base,.62),pale(base,.54),.82);
+    const bright=pale(trim,.7), lit=pale(base,.64);
+    switch(id){
+      case 1:
+        dot(0,-4.6,1.8,null,bright,1.65);
+        line('M0 -3V6M-4 -1H4M-6 1Q0 11 6 1',bright,1.9);
+        break;
+      case 2:
+        line('M-5 -5L5 6M5 -5L-5 6M-6 -1L-5 -5L-1 -6M6 -1L5 -5L1 -6',lit,2);
+        break;
+      case 3:
+        dot(-4,0,1.7,bright);
+        for(const r of [5,9])ring(-4,0,r,-.92,.92,bright,2);
+        break;
+      case 4:
+        path('M0 -7H5L0 -1H5L-4 8L-2 2H-5Z',bright);
+        break;
+      case 5:
+        path('M-6 4Q-4 2 -4 -1A4 4 0 0 1 4 -1Q4 2 6 4Z',bright);
+        dot(0,6,1.5,bright);
+        break;
+      case 6:
+        for(let i=0;i<3;i++){
+          line('M0 -7V7M-2 -5L0 -3L2 -5M-2 5L0 3L2 5',lit,1.4);
+          ctx.rotate(PI/3);
+        }
+        break;
+      case 7:
+        path('M5 -7Q-8 -5 -4 5Q6 6 5 -7Z',lit);
+        line('M-6 7L2 -3',ink,1.45);
+        break;
+      case 8:
+        path('M2 -6A6.6 6.6 0 1 0 6 4Q-4 5 2 -6Z',trim);
+        dot(4,-3,1.3,bright);
+        break;
+      case 9:
+        path('M-6 0L0 -7L6 0L0 7Z',lit);
+        path('M-3 0L0 -4L3 0L0 4Z',alloy(base,.65));
+        break;
+      case 10:
+        path('M-2 -6L-7 0L-2 5V2H-1V-2H-2Z','#70ffff');
+        path('M2 -5L7 0L2 6V2H1V-2H2Z','#ff8062');
+        line('M0 -6V6',bright,1.15);
+        break;
+      case 11:
+        path('M0 7Q-8 5 -4 -3Q-1 3 0 -7Q11 5 0 7Z',trim);
+        path('M0 5Q-3 4 0 0Q4 4 0 5Z',base);
+        break;
+      case 12:
+        path('M0 -8L2 -2L7 0L2 2L0 8L-2 2L-7 0L-2 -2Z',lit);
+        dot(0,0,1.8,trim);
+        break;
+    }
+    ctx.restore();
+  }
+  function pilot(ctx,v,palette,livery){
+    const p=paint(ctx), col=armament[v], finish=finishes[livery];
+    const trim=livery?finish.trim:accents[palette];
     const {path,plate,line,grad,rect,glow}=p;
-    const white='#e8e1cf';
+    const white=finish.color;
     path('M0 -99L16 -35L37 5L84 33L91 76L51 70L36 86L0 78L-36 86L-51 70L-91 76L-84 33L-37 5L-16 -35Z',ink,ink,2);
     pair(ctx, ({path,line,plate,pin,rect,nozzle,grad,fins,glow,sign})=>{
+      const coat=livery===10&&sign===1?'#ee503b':white;
+      const light=livery===10&&sign===1?'#ffb6a0':finish.light;
+      const wing='M15 -32L37 -16L87 21L96 48L96 62L84 55L49 36L24 15Z';
+      const flap='M48 36L89 62L85 71L55 55Z';
+      const shoulder='M18 -12L29 -23L40 1L44 41L36 54L27 38L19 41Z';
       // Spar arm, leading edge and trim tabs.
-      plate('M12 -28L27 -14L94 32L97 74L85 83L44 73L32 66L13 28Z','#455966',29,8,87,73,2);
-      plate('M15 -32L37 -16L87 21L96 48L96 62L84 55L49 36L24 15Z',white,27,-31,56,46);
-      path('M36 -13L86 22L92 34L46 12Z',grad(40,-8,87,43,'#ede9dd','#c6c4bb','#9da9af'));
-      path('M34 -16L90 25L92 30L32 -10Z','#fff0d4');
-      path('M43 -5L55 3L89 54L74 48Z',grad(44,0,77,45,pale(trim,.12),trim,alloy(trim,.15)));
-      line('M43 -4L74 47M57 6L85 49','#ffb668',.75);
+      plate('M12 -28L27 -14L94 32L97 74L85 83L44 73L32 66L13 28Z',livery?alloy(coat,.38):'#455966',29,8,87,73,2);
+      plate(wing,coat,27,-31,56,46);
+      if(livery){
+        path('M36 -13L86 22L92 34L46 12Z',grad(40,-8,87,43,pale(coat,.32),coat,alloy(coat,.13)));
+        path('M34 -16L90 25L92 30L32 -10Z',pale(coat,.46));
+        markings(ctx,livery,sign,'wing',wing,coat,trim);
+      }else{
+        path('M36 -13L86 22L92 34L46 12Z',grad(40,-8,87,43,'#ede9dd','#c6c4bb','#9da9af'));
+        path('M34 -16L90 25L92 30L32 -10Z','#fff0d4');
+        path('M43 -5L55 3L89 54L74 48Z',grad(44,0,77,45,pale(trim,.12),trim,alloy(trim,.15)));
+        line('M43 -4L74 47M57 6L85 49','#ffb668',.75);
+      }
       line('M50 -1L54 9L48 15L47 26M73 13L80 30L77 34L83 43M43 15L88 44',ink+'90',.62);
       line('M50 0L54 10M43 16L80 41',white+'91',.52);
       path('M44 32L94 61L85 78L61 66L47 57Z',grad(52,29,82,76,'#1d344c',steel,'#354a61'),ink,1.5);
-      path('M48 36L89 62L85 71L55 55Z',sign<0?'#dbdac9':'#b0bab8',ink,1);
+      path(flap,livery?alloy(coat,sign<0?.07:.17):sign<0?'#dbdac9':'#b0bab8',ink,1);
+      if(livery)markings(ctx,livery,sign,'flap',flap,coat,trim);
       line('M64 47L68 61M77 56L79 67',dark,.9);
-      path('M69 49L79 55L83 68L74 65Z',alloy(trim,.12));
+      if(!livery)path('M69 49L79 55L83 68L74 65Z',alloy(trim,.12));
       line('M51 46L60 53L62 58M65 57L68 65M66 67L74 72',ink,.6);
       line('M81 40L85 44L88 45',dark,.55);
       for(let b=0;b<7;b++)pin(59+b*4.65,8.5+b*3.14,.54);
-      path('M85 24L93 28L99 72L95 82L87 72Z',grad(86,35,98,32,white,'#a1b2b8',dark),ink,1.5);
-      line('M95 61L97 71',gold,1.55);glow(95,65,5,'#ffc777',.6);pin(54,44);pin(82,63);
+      path('M85 24L93 28L99 72L95 82L87 72Z',grad(86,35,98,32,coat,livery?pale(coat,.2):'#a1b2b8',dark),ink,1.5);
+      if(livery){
+        line('M92 52L96 71',light,3.2);
+        line('M92 52L96 71',pale(light,.72),1.3);glow(94,64,8,light,.64);
+        if(livery===8)line('M35 -13L84 22M89 31L93 54M52 69L83 79',pale(trim,.53),1.42);
+      }else{
+        line('M95 61L97 71',gold,1.55);glow(95,65,5,'#ffc777',.6);
+      }
+      pin(54,44);pin(82,63);
       // Cooled engine recess, nacelle shielding, swept vertical stabilizer.
       nozzle(28,98.5,29,30,'#38beff');
       plate('M16 0L32 -8L44 16L46 61L40 78L17 78L12 63Z','#435972',13,19,44,20);
       rect(17,51,20,14,ink);fins(18,52,18,4,3,0,steel);
-      plate('M18 -12L29 -23L40 1L44 41L36 54L27 38L19 41Z',white,16,-10,41,-6);
-      path('M29 -21L35 0L34 31L29 39L26 15Z',grad(27,-15,37,8,'#d5cec1','#878984'));
+      plate(shoulder,coat,16,-10,41,-6);
+      if(livery)markings(ctx,livery,sign,'shoulder',shoulder,coat,trim);
+      else path('M29 -21L35 0L34 31L29 39L26 15Z',grad(27,-15,37,8,'#d5cec1','#878984'));
       line('M24 -15L29 0L35 4L38 21L34 26M22 3L27 23L34 30','#5f6468',.48);
-      path('M24 -5L32 -6L36 2L28 2Z',trim);
+      if(!livery)path('M24 -5L32 -6L36 2L28 2Z',trim);
       path('M21 12L29 17L35 30L33 38L27 36L21 22Z',dark);
       rect(25,20,3,4,'#526369');rect(28,23,3,6,'#75888c');
       line('M21 10L30 16L33 23',white,.65);
       line('M22 6H24M23 8H26M31 9H35','#253142',.46);pin(35,16,.67);
-      path('M37 40L40 8L49 51L43 81L38 77L35 57Z',grad(35,40,47,40,white,'#4e697f',ink),ink,1);
-      line('M41 22L45 56L42 71',pale(white,.67),1.3);
+      path('M37 40L40 8L49 51L43 81L38 77L35 57Z',grad(35,40,47,40,coat,livery?alloy(coat,.25):'#4e697f',ink),ink,1);
+      line('M41 22L45 56L42 71',pale(coat,.67),1.3);
       line('M18 33L21 44L31 52',aqua,1.5);glow(25,48,7,aqua,.45);
       plate('M17 44L32 45L38 67L38 81H18L15 73Z','#445160',15,49,40,82,.85);
       path('M15 55L35 56L40 67L38 84H17L13 74Z',grad(14,61,39,61,'#657282','#1b2734','#091424','#47566c'),ink,1);
@@ -144,23 +318,23 @@
         plate('M53 28L54 -12L58 -39L64 -43L68 -39L67 -10L72 30L64 49L57 45Z','#526573',53,3,70,1,1.3);
         rect(58,-43,8,30,dark);rect(59,-38,2,24,steel);rect(64,-41,1,25,steel);
         rect(60,-35,3,21,col);rect(57,-43,10,4,alloy(trim,.33));rect(58,-44,8,2,pale(col,.87));
-        plate('M55 -5L60 -15L68 -8L72 21L68 37L58 30Z',white,57,2,71,0,1);
+        plate('M55 -5L60 -15L68 -8L72 21L68 37L58 30Z',coat,57,2,71,0,1);
         path('M59 -9L62 11L66 16L66 -6L63 -11Z',trim);fins(60,18,8,3,3);glow(62,-42,9,col,.72);
       } else if(v===1) {
         plate('M48 24L49 -5L55 -22L65 -26L77 -5L78 27L67 47L54 43Z','#ab7840',43,0,77,0,1.8);
         path('M55 -22L63 -52L70 -48L76 -22L74 -3L54 -5Z',dark,ink,1.5);
         path('M57 -20L61 -47L64 -49L64 -14L72 -29L71 -12L64 -2Z',gold);
-        line('M61 -24L63 -47',white,1.75);glow(64,-30,15,col,.58);
-        plate('M48 -9L58 -21L57 1L68 10L72 -13L79 -3L78 28L67 38L57 34Z',white,47,-7,75,17);
+        line('M61 -24L63 -47',livery?'#f5efe1':white,1.75);glow(64,-30,15,col,.58);
+        plate('M48 -9L58 -21L57 1L68 10L72 -13L79 -3L78 28L67 38L57 34Z',coat,47,-7,75,17);
         path('M59 -5L65 -16L70 -9L68 12L62 16Z',ink);fins(56,18,16,3);
         line('M63 -5L65 8',col,2.9);glow(65,2,12,col,.62);
       } else {
-        plate('M48 -22L61 -31L77 -19L83 16L77 48L60 43L47 28Z',white,40,-17,76,32,1.6);
+        plate('M48 -22L61 -31L77 -19L83 16L77 48L60 43L47 28Z',coat,40,-17,76,32,1.6);
         path('M51 -19L62 -28L75 -19L79 7L74 28L56 23L51 10Z',ink);
         for(let i=0;i<3;i++){
           const x=55+i*8;
           const y0=i===1?-35:-25;
-          path('M'+(x-2.8)+' 14V'+(y0+10)+'L'+x+' '+y0+'L'+(x+2.8)+' '+(y0+10)+'V14Z',grad(x-3,0,x+3,0,white,steel,dark),ink,.8);
+          path('M'+(x-2.8)+' 14V'+(y0+10)+'L'+x+' '+y0+'L'+(x+2.8)+' '+(y0+10)+'V14Z',grad(x-3,0,x+3,0,livery?'#f5efe1':white,steel,dark),ink,.8);
           rect(x-2.5,y0+10,5,4,col);rect(x-2,-1,4,10,alloy(col,.3));
         }
         rect(55,12,21,5,alloy(col,.32));line('M57 14H74',pale(col,.68),1.5);glow(65,14,14,col,.45);
@@ -168,8 +342,9 @@
     });
     path('M-13 72L0 70L13 72L10 87H-10Z',dark,ink,1.7);p.fins(-7,77,14,4,2.4);
     plate('M0 -99L11 -63L16 -28L22 8L16 71L6 83H-6L-16 71L-22 8L-16 -28L-11 -63Z',white,-23,-11,20,-11,2.1);
-    path('M0 -98L-3 -61L-8 -44L-14 -12L-5 -19L0 -51Z','#fffdf0');
-    path('M0 -98L5 -60L11 -20L6 -20L1 -53Z',alloy(white,.2));
+    path('M0 -98L-3 -61L-8 -44L-14 -12L-5 -19L0 -51Z',livery?pale(white,.54):'#fffdf0');
+    path('M0 -98L5 -60L11 -20L6 -20L1 -53Z',livery===10?'#ee503b':alloy(white,.2));
+    if(livery===8)line('M-13 -46L0 -96L13 -46',pale(trim,.5),1.5);
     line('M0 -94V-68M-6 -64H6M-6 -58H6',dark,.7);
     line('M-3 -66L0 -82L3 -66',trim,1.3);
     line('M-2 -77L-4 -71L-4 -64M2 -77L4 -71L4 -64','#57585b',.5);
@@ -184,10 +359,13 @@
     line('M-10 -8Q0 -18 10 -8M-11 1L-4 8H4L11 1',dark,1.1);
     line('M-7 16H7',col,2);glow(0,17,10,col,.35);
     path('M-11 24L0 29L11 24L9 65L0 82L-9 65Z',grad(-12,37,11,37,steel,dark,'#354e64'),ink,1);
-    path('M-11 37L0 43L11 37L8 59L0 64L-8 59Z',alloy(white,.16));
-    path('M-8 42L0 46L8 42L0 56Z',trim);
-    path('M0 50L-2 46H2Z',white);
-    line('M-6 57H6M-4 59H4',dark,.8);
+    if(livery)insignia(ctx,livery,white,trim);
+    else{
+      path('M-11 37L0 43L11 37L8 59L0 64L-8 59Z',alloy(white,.16));
+      path('M-8 42L0 46L8 42L0 56Z',trim);
+      path('M0 50L-2 46H2Z',white);
+      line('M-6 57H6M-4 59H4',dark,.8);
+    }
     p.fins(-5,65,10,3,3);rect(-1.3,31,2.6,8,col);
   }
 
@@ -608,15 +786,15 @@
     ctx.drawImage(fx.get(id),0,0);
     ctx.restore();
   }
-  function sprite(k,px,v,palette,phase,section=0) {
-    const id=k+'@'+px+'-'+v+palette+phase+section;
+  function sprite(k,px,v,palette,phase,section=0,livery=0) {
+    const id=k+'@'+px+'-'+v+palette+phase+section+'-'+livery;
     const hit=cache.get(id);
     if(hit)return hit;
     const raster=px<190?px*2:px;
     const base=surface(raster), g=base.getContext('2d');
     g.setTransform(raster/250,0,0,raster/250,raster/2,raster/2);
     g.lineJoin='round';g.lineCap='round';
-    if(k==='pilot')pilot(g,v,palette);
+    if(k==='pilot')pilot(g,v,palette,livery);
     else if(k==='rock')asteroid(g);
     else if(k==='drone'||k==='station'||k==='freighter')service(g,k);
     else if(k==='pod'||k==='beacon'||k==='anchor'||k==='scrap')objective(g,k);
@@ -690,16 +868,18 @@
     if(px>115&&!boss(k)&&k!=='station')return 320;
     return sizes[k]|| (boss(k)?448:112);
   }
+  const finishId=id=>Number.isInteger(id)&&id>0&&id<finishes.length?id:0;
   function draw(ctx,kind,x,y,size,rotation=0,t=0,opts={}){
     if(!(size>0)|| !ctx)return;
     const k=Object.prototype.hasOwnProperty.call(hues,kind)||kind==='pilot'?kind:'scout', isBoss=boss(k), isPilot=k==='pilot';
     const v=isPilot?clamp(opts.variant|0,0,2):0;
-    const palette=isPilot?clamp(opts.palette|0,0,5):0;
+    const livery=isPilot?finishId(opts.livery):0;
+    const palette=isPilot&&!livery?clamp(opts.palette|0,0,5):0;
     const phase=isBoss?clamp(opts.phase|0,1,3):1;
     const bank=clamp(Number(opts.bank)||0,-1,1), hit=clamp(Number(opts.hit)||0,0,1);
     const c=isPilot?armament[v]:hues[k], engines=isPilot?'#46c7ff':c;
     const thrust=opts.thrust==null ? .57 : clamp(opts.thrust,0,1);
-    const dim=choose(k,size), image=sprite(k,dim,v,palette,phase);
+    const dim=choose(k,size), image=sprite(k,dim,v,palette,phase,0,livery);
     const pulse=.5+.5*Math.sin(t*(isBoss?(3+phase):5));
     const wobble=.88+.1*Math.sin(t*37)+.045*Math.sin(t*51);
     const jet=jets[k];
@@ -762,18 +942,21 @@
     }
     ctx.restore();
   }
-  function prewarm(names=kinds) {
+  function prewarm(names=kinds,opts={}) {
     const queue=[...new Set(names)].filter(k=>kinds.includes(k));
+    const id=finishId(opts.livery),variant=clamp(opts.variant|0,0,2);
+    const palette=id?0:clamp(opts.palette|0,0,5);
     let canceled=false;
     const step=()=>{
       if(canceled||!queue.length)return;
       const k=queue.shift(),size=choose(k,100);
-      sprite(k,size,0,0,1);
+      if(k==='pilot')sprite(k,size,variant,palette,1,0,id);
+      else sprite(k,size,0,0,1);
       if(boss(k))sprite(k,size,0,0,1,1);
-      if(queue.length) requestAnimationFrame(step);
+      if(queue.length)requestAnimationFrame(step);
     };
     requestAnimationFrame(step);return ()=>{canceled=true;};
   }
-  window.AstraHulls=Object.freeze({draw,prewarm});
+  window.AstraHulls=Object.freeze({draw,prewarm,liveries});
 
 })();

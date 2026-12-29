@@ -304,7 +304,7 @@
         const bank=clamp(p.vx/340,-1,1);
         const extra=this.small?1.11:1;
         if(p.ghost>.1)circle(c,p.x,p.y,39*extra,'#adfcff0a','#beffff95',1.8);
-        H.draw(c,'pilot',p.x,p.y,67*extra,bank*.23,t,{variant:g.variant,thrust:.38+p.throttle/195,hit:p.hit*2.25,bank});
+        H.draw(c,'pilot',p.x,p.y,67*extra,bank*.23,t,{variant:g.variant,livery:AstraSave.data.paint.active,thrust:.38+p.throttle/195,hit:p.hit*2.25,bank});
         circle(c,p.x,p.y,4,'#d9ffff','#061a22',1.4);
         for(const side of [-1,1])path(c,[[p.x+side*28,p.y+8],[p.x+side*36,p.y+8],[p.x+side*42,p.y+3]],'#95f5ff',2)
       }

@@ -84,12 +84,20 @@ async function check(){
     if(rule==='hunt'||rule==='survey'){
       await use('jump');
       await p.waitForFunction(index=>AstraFlight.snapshot().stage===index,won.stage+1);
-      let now=await read();
-      if(now.screen==='upgrade'){await choose(now);now=await read();}
-      assert.equal(now.screen,'battle');
-      assert.equal(now.stage,won.stage+1);
-      if(touch)await use('pause');else await p.keyboard.press('p');
-      await waitScreen('pause');
+      // Crossing the XP threshold while aiming at pause may bring up the
+      // next choice. Handle the actual panel, without forcing a covered button.
+      for(let tries=0;tries<5;tries++){
+        const now=await read();
+        assert.equal(now.stage,won.stage+1);
+        if(now.screen==='pause')break;
+        if(now.screen==='upgrade'){await choose(now);continue}
+        assert.equal(now.screen,'battle');
+        if(touch){
+          try{await use('pause',null,{timeout:720})}
+          catch(err){if(err.name!=='TimeoutError'||(await read()).screen!=='upgrade')throw err}
+        }else await p.keyboard.press('p');
+      }
+      assert.equal((await read()).screen,'pause');
     }
     await use('home');
     await waitScreen('home');

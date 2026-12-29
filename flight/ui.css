@@ -473,5 +473,86 @@ p{line-height:1.69;color:#c3d9e7}
   #right>.orders{padding:5px 2em 5px .48em;align-content:center}
   #message{max-width:98%}
 }
+/* Shipyard and mission archive */
+.finish-bar,.rewardLine,.finish-bar>span,.logdetail{display:flex;align-items:center;gap:.8em}
+.finish-bar,.rewardLine{margin:0 0 1em;padding:.62em .75em;border-block:1px solid var(--thin);background:linear-gradient(95deg,#1b324789,transparent);flex-wrap:wrap}
+.finish-bar i{width:2em;height:.6em;transform:skew(-28deg);box-shadow:-6px 0 #91afc35c}
+.finish-bar button,.rewardLine button{margin-left:auto;min-height:40px;padding:.5em .78em}
+.rewardLine{margin:1em 0;padding-left:.42em}
+.showcase{display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr);gap:1.65em;align-items:center;margin:.7em 0 1.1em;border-block:1px solid var(--thin);background:linear-gradient(108deg,#0c2237cc,#07132299);overflow:hidden}
+.showcase section{padding:1em 1em 1em 0}
+.showcase section h3{font-size:1.65em;letter-spacing:.15em;margin:.1em 0}
+.showcase .tone{color:var(--paint);letter-spacing:.11em}
+.showcase .primary{margin-top:.8em;min-width:12em}
+.showcase .primary:disabled{background:#21384c;color:#bcdaeb;opacity:1}
+.showcase .paintNote{font-size:.93em;color:#abc5d9}
+.projection{position:relative;display:flex;align-items:center;justify-content:center;height:100%;background-color:#081727;background-image:radial-gradient(ellipse at center,color-mix(in srgb,var(--paint) 21%,transparent),transparent 67%),linear-gradient(90deg,#78c7e30d 1px,transparent 0),linear-gradient(#78c7e30d 1px,transparent 0);background-size:100% 100%,24px 24px,24px 24px}
+.projection:before{content:"";position:absolute;width:55%;aspect-ratio:1;border-radius:50%;border:1px dashed #b9efff33;box-shadow:0 0 0 8px #d2f3ff07}
+.yard .collection{white-space:nowrap}
+.projection small{position:absolute;bottom:4%;left:5%;font-size:.8em;letter-spacing:.08em;color:#b1d3e8}
+#heroShip{position:relative;width:100%;height:clamp(190px,31vh,278px);object-fit:contain}
+.paints{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.chip-paint{padding:.35em .45em;text-align:left;justify-content:flex-start;gap:.38em}
+.chip-paint canvas{width:41%;max-width:68px;height:56px;object-fit:contain}
+.chip-paint b,.chip-paint small,.journal .record b,.record span small{display:block}
+.chip-paint b{font-size:1em;font-weight:600;letter-spacing:.06em}
+.chip-paint small{margin-top:.21em}
+.journal .record{justify-content:space-between;text-align:left;padding:.68em .88em}
+.journal button.record.empty:disabled{opacity:.84;color:#a1b6c6}
+.record .logscore{font-variant-numeric:tabular-nums;text-align:right}
+.record b{letter-spacing:.04em}
+.logdetail{border-block:1px solid var(--thin);background:radial-gradient(ellipse at 12% 51%,#22526a77,transparent 58%);margin:1em 0}
+.logdetail h3{margin:.3em 0}
+#bestShip{width:28%;height:132px;object-fit:contain}
+@media(max-width:915px){
+  .paints{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .showcase{gap:1em}
+}
+@media(max-width:740px){
+  .paints{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .showcase{grid-template-columns:minmax(0,38%) minmax(0,1fr)}
+  .chip-paint canvas{height:52px}
+  .finish-bar{padding:.55em;gap:.55em}
+  .finish-bar button{padding:.4em .65em}
+  .journal .record{padding:.55em .75em}
+}
+@media(max-width:550px){
+  .showcase{grid-template-columns:minmax(0,1fr);gap:0}
+  .projection:before{width:37%}
+  #heroShip{height:clamp(130px,22vh,192px)}
+  .projection small{bottom:4%;font-size:.82em}
+  .projection small span{display:none}
+  .yard .caption{letter-spacing:.05em}
+  .showcase section{padding:.62em .84em .85em}
+  .showcase section h3{font-size:1.3em}
+  .showcase section .primary{width:100%;min-height:44px}
+  .paints{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .chip-paint b{font-size:.94em}
+  .logdetail{gap:.4em;padding:.6em 0}
+  .logdetail h3{font-size:1em}
+  #bestShip{height:108px}
+  .stats b{font-size:clamp(15px,4.5vw,18px)}
+  #panel .stats .star{letter-spacing:0}
+  .journal .sectors button{gap:3px}
+}
+@media(max-width:375px){
+  #home .menu-row button{gap:.22em}
+  .chip-paint{gap:.12em;padding:.35em .15em}
+  .finish-bar>span{gap:.48em}
+  .finish-bar i{width:1.25em}
+  .finish-bar button .icon{display:none}
+  .journal .record{gap:.3em;padding:.55em}
+  .journal .record small{font-size:.8em}
+  .journal .stats b{letter-spacing:0}
+}
+@media(max-height:519px) and (max-width:760px){
+  #home .menu-row button{gap:.17em}
+  .showcase section{padding:.6em .6em .6em 0}
+  .showcase section h3{font-size:1.2em}
+  .showcase section p{line-height:1.4}
+  #heroShip{height:155px}
+  .projection:before{width:71%}
+  .projection small span{display:none}
+}
 .reduced *, .reduced *:before, .reduced *:after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

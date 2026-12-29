@@ -54,7 +54,7 @@ const current='astra.beacon.state';
     await b.close();
     await act(a,'play');await a.keyboard.press('p');
     const continued=await snap(a);assert(continued.t>=updated);assert.equal(continued.stats.casts.scan,1);
-    await act(a,'settings');const good=await exportFile(a);assert.equal(good.version,3);
+    await act(a,'settings');const good=await exportFile(a);assert.equal(good.version,4);
     assert.equal(good.slots[0].data.t,continued.t);
     await act(a,'back');await act(a,'home');await act(a,'settings');
     const bad=structuredClone(good);bad.slots[0].data.enemies.push(null);
@@ -69,7 +69,7 @@ const current='astra.beacon.state';
     assert.match(await a.evaluate(()=>AstraSave.warning),/已恢复/);
     assert.equal(await a.locator('#playTitle').innerText(),'继续航行');
     await act(a,'play');assert.equal((await snap(a)).stats.casts.scan,1);
-    await a.keyboard.press('p');await act(a,'home');assert.equal((await disk(a)).version,3);
+    await a.keyboard.press('p');await act(a,'home');assert.equal((await disk(a)).version,4);
     const limited=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
     await limited.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('no storage','QuotaExceededError')}});
     const c=await create(limited);
@@ -82,6 +82,30 @@ const current='astra.beacon.state';
     assert.equal(await disk(c),null);
     await limited.close();
     await act(a,'settings');await upload(a,backup);assert.equal((await disk(a)).slots[0].data.stats.casts.scan,1);
+    // Simulate two old completed records, then import a pre-mission save in a different tab.
+    const unlocked=structuredClone(backup);
+    unlocked.slots[0]=null;
+    for(const i of [0,1])unlocked.profile.records[i]={score:4300,stars:3,weapon:0,time:23.45};
+    const other=await create();
+    const replace=async data=>{await act(other,'settings');await upload(other,data);await a.bringToFront()};
+    await replace(unlocked);
+    await a.waitForFunction(()=>AstraFlight.snapshot().profile.next===2);
+    await act(a,'logbook');await act(a,'entry',0);await act(a,'replayEntry',0);
+    await replace(backup);await a.waitForFunction(()=>AstraFlight.snapshot().profile.next===0);
+    await a.keyboard.press('Escape');assert.equal((await snap(a)).screen,'logbook');
+    assert.equal(await a.locator('button.record:enabled').count(),0);
+    await act(a,'back');await replace(unlocked);
+    await a.waitForFunction(()=>AstraFlight.snapshot().profile.next===2);
+    await act(a,'logbook');await act(a,'entry',1);await act(a,'replayEntry',1);
+    await replace(backup);await a.waitForFunction(()=>AstraFlight.snapshot().screen==='home');
+    assert.equal((await snap(a)).profile.next,0);
+    // The selected mission is still valid but the slot changed while its brief was open.
+    await replace(unlocked);await a.waitForFunction(()=>AstraFlight.snapshot().profile.next===2);
+    await act(a,'map');await act(a,'select',0);await replace(backup);
+    await a.waitForFunction(()=>AstraFlight.snapshot().profile.next===0);
+    await act(a,'start');assert.equal((await snap(a)).screen,'conflict');
+    await act(a,'home');assert.equal((await disk(a)).slots[0].data.stats.casts.scan,1);
+    await other.close();console.log('PASS nested history, stale brief and re-locked mission');
     await profile.close();assert.deepEqual(errors,[]);
     console.log('PASS tab conflict, successful refresh, export + invalid and valid import, fallback, quota failure, restore to a second context', {checkpoint,updated,final:continued.t,errors})
   }finally{await browser?.close();server?.close();server?.closeAllConnections()}

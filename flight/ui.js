@@ -71,8 +71,8 @@
     salvage:['贴近残骸','靠近亮起的残骸即可回收。最后一件入舱后，进入撤离环。','recycle'],
     intercept:['守住红线','先拦最接近警戒线的突防艇。失去目标时开扫描或靠近，解除隐蔽。'],
     mines:['制止殉爆','用扫描定位隐雷。红圈出现时立刻离开爆炸范围。','disarm'],
-    capture:['守在通讯圈内','飞进绿色通讯圈并停留至读条完成。清场可进一步加快接管。','uplink'],
-    rescue:['优先低氧舱','看剩余供氧时间，先贴近最紧急的救生舱。扫描可给救生舱补氧 6 秒。'],
+    capture:['守在通讯圈内','飞进标有「进入节点」的紫色通讯圈，停留至读条完成。清场可进一步加快接管。','uplink'],
+    rescue:['优先低氧舱','看剩余供氧时间，先贴近最紧急的救生舱。扫描可给每个救生舱补氧一次，增加 6 秒。'],
     convoy:['依次穿门','跟随虚线，先穿过亮起的航门。观察下一个方向再调整推力。','slip'],
     siege:['先拆锚点','沿紫色联线找到护盾锚。点按锚点集火。护盾瓦解后再击毁旗舰。'],
     boss:['切断联结','先消灭前锋。转阶段时点按紫色联结末端的部件，摧毁后再集火核心。为红色预警留一次相移。']
@@ -85,7 +85,7 @@
     else if(o.ally&&p.barrier<=0&&AstraCore.distance(p,o.ally)<226&&(o.ally.hp<o.ally.max||g.ordnance.length>0))cue='shield';
     else if(k==='capture'&&!g.cleared&&near(o.points[0])&&!p.barrier)cue='shield';
     else if(k==='mines'&&g.enemies.some(e=>e.task==='ordnance'&&AstraCore.distance(p,e)<270+65*(g.up.arc||0)))cue=g.scanLeft?'pulse':'scan';
-    else if(k==='rescue'&&o.points.some(q=>q.air<9))cue='scan';
+    else if(k==='rescue'&&o.points.some(q=>q.air<9&&!q.support))cue='scan';
     else if(k==='salvage'&&!g.scanLeft&&!o.exiting&&o.points.some(q=>AstraCore.distance(p,q)<165))cue='scan';
     else if(k==='intercept'&&g.enemies.some(e=>e.invulnerable&&e.task==='runner'))cue='scan';
     else if(g.mission.id===0&&g.index===0&&g.time>1.75&&p.cool.scan===0&&!g.stats.casts.scan)cue='scan';
@@ -112,9 +112,9 @@
     if(k==='drone')return '呼叫 '+(1+(u.wing||0))+' 架僚机协同射击 '+(10+2*(u.wing||0)+.5*g.tech.wing)+' 秒，优先追击锁定目标。';
     return s.tip
   }
-  function ship(el,variant,angle=0){
+  function ship(el,variant,angle=0,livery=S.data.paint.active){
     const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);
-    AstraHulls.draw(c,'pilot',el.width/2,el.height*.46,el.height*.79,angle,2,{variant,thrust:.43})
+    AstraHulls.draw(c,'pilot',el.width/2,el.height*.46,el.height*.79,angle,2,{variant,livery,thrust:.43})
   }
   function dialog(markup,size=''){
     const panel=$('panel');
@@ -167,7 +167,7 @@
     set('playCode',code(m));set('progress',slot?'航段 '+(slot.index+1)+' / '+m.stages.length:fmt(missions.filter(r=>!r.voyage&&S.data.records[r.id]).length)+' / 72');
     const voyage=S.summary('voyage');
     set('voyageInfo',voyage?missions[voyage.id].title+' · '+(voyage.index+1)+'/10':fmt(missions.filter(r=>r.voyage&&S.data.records[r.id]).length)+' / 48');
-    set('homeGun',guns[slot?.variant??S.data.settings.variant].name);set('points',S.data.bank||'');
+    set('homeGun',guns[slot?.variant??S.data.settings.variant].name+(S.data.paint.active?' · '+AstraHulls.liveries[S.data.paint.active].name:''));set('points',S.data.bank||'');
     set('stored',S.volatile?'临时 · 请导出':S.warning?'存档提示':'本地存档');
     $('stored').title=S.warning||'进度自动保存在此浏览器';
   }
@@ -276,16 +276,76 @@
       (id===0&&!practice?'<p class="mt">拖动或按 WASD 移动，主炮自动射击。先扫描，再靠近敌群释放脉冲。点任务栏的「?」随时查看战术。</p>':'')+
       warning+actions(slot?.id===id?btn('resume','继续航段','','save',m.voyage&&!practice?'voyage':practice?1:0):btn('back','返回','','back'),primary('start',slot?'重新出发':'确认出发','launch')))
   }
+  function yard(id){
+    const deck=S.data,{variant}=deck.settings,p=AstraHulls.liveries[id],info=S.finish(id);
+    const sector=id?sectors[id-1].name:'奥德赛号';
+    const need=info.cost-deck.bank;
+    const label=info.active?'正在使用':info.owned?'装配涂装':!info.open?'尚未开放':need>0?'还差 '+need+' 点':'兑换并装配 · '+info.cost+' 点';
+    const paintCard=(l,i)=>{
+      const a=S.finish(i),tag=a.active?'装配中':a.owned?'已兑换':a.open?a.cost+' 点':'未开放';
+      return btn('previewPaint','<canvas width="132" height="122" data-model="'+i+'"></canvas>'+
+        '<span><b>'+l.name+'</b><small class="'+(a.active?'green':a.open&&!a.owned?'warm':'')+'">'+tag+'</small></span>',
+        'chip-paint '+(i===id?'active':''),'',i,false,i?sectors[i-1].name:'原厂')
+    };
+    dialog(head('星区涂装','SHIPYARD　<span class="collection">'+fmt(deck.paint.owned.length)+' / 12　·　'+deck.bank+' 点可用</span>')+
+      '<div class="showcase" style="--paint:'+p.color+'"><div class="projection"><canvas id="heroShip" width="636" height="448"></canvas>'+
+      '<small><span>'+guns[variant].en+'　/　</span>'+guns[variant].name+'</small></div>'+
+      '<section><small class="tone">'+fmt(id)+'　 /　'+sector+'</small><h3>'+p.name+'</h3><p>'+p.desc+'</p>'+
+      '<p class="paintNote">'+(info.owned?'仅改变外观，所有武装通用。':info.open?'兑换后可反复切换。用于涂装的点数不随改装返还。':'完成「'+sector+'」任意一项战役或自由航程后，可用 '+info.cost+' 点兑换。')+'</p>'+
+      btn('equipPaint',label,'primary',info.active?'check':info.available?'ship':'',id,!info.available||info.active)+'</section></div>'+
+      '<div class="paints">'+AstraHulls.liveries.map(paintCard).join('')+'</div>'+
+      actions(btn('back','返回','','back')),'wide yard');
+    ship($('heroShip'),variant,.39,id);
+    for(const el of $('panel').querySelectorAll('[data-model]')){
+      ship(el,variant,0,Number(el.dataset.model))
+    }
+  }
+  function logbook(sector){
+    const rec=S.data.records,items=missions.filter(m=>m.sector===sector),sec=sectors[sector];
+    const done=items.filter(m=>rec[m.id]),data=S.data,starsTotal=Object.values(rec).reduce((sum,r)=>sum+r.stars,0);
+    const nav=sectors.map(s=>btn('logSector','<b>'+fmt(s.id+1)+'</b>'+s.name,(s.id===sector?'active':''),'',s.id)).join('');
+    const strong=done.sort((a,b)=>rec[b.id].score-rec[a.id].score)[0];
+    const progress=items.map(m=>{
+      const r=rec[m.id],route=r?.routes?['AA','AB','BA','BB'].filter((k,i)=>r.routes&(1<<i)).join(' / '):'';
+      const kind=m.voyage?'航程':'战役';
+      const head='<span><small class="index">'+kind+' '+code(m)+'</small><b>'+m.title+'</b></span>';
+      return btn('entry',head+'<span class="logscore">'+(r?stars(r.stars)+'<small>'+fmt(r.score,5)+' 分'+(route?' · '+route:'')+'</small>':'<small>未完成</small>')+'</span>',
+        r?'record':'record empty','',m.id,!r)
+    }).join('');
+    dialog(head('航行日志','LOGBOOK　 /　战役与自由航程')+
+      stats(['已完成',Object.keys(rec).length+' / 120'],['已获星级',starsTotal+' / 360'],['击毁',data.stats.kills])+
+      '<div class="sectors">'+nav+'</div>'+
+      strip('<b>'+sec.name+'</b>','<small>'+done.length+' / 10</small>','<span class="spacer"></span>',btn('yard','星区涂装','','ship',sector+1))+
+      '<p>'+(strong?'本区最高分 · '+strong.title+'　'+rec[strong.id].score+' 分。点亮的记录可回看任务结尾。':sec.story)+'</p>'+
+      '<div class="grid2 mt loglist">'+progress+'</div>'+
+      '<p class="mt">累计完成 '+data.stats.missions+' 次，战斗时间 '+Math.floor(data.stats.time/3600)+' 小时 '+Math.floor(data.stats.time%3600/60)+' 分钟。含重飞胜局，演练不计入。</p>'+
+      actions(btn('back','返回','','back'),btn('map','战役星图','','map'),btn('voyages','自由航程','','launch')),'wide journal')
+  }
+  function entry(id){
+    const r=S.data.records[id],m=missions[id],best=r.best;
+    const details=best?'<div class="logdetail"><canvas id="bestShip" width="254" height="204"></canvas>'+
+      '<div><small class="tone">最高分时的配置</small><h3>'+guns[best.weapon].name+'  /  '+AstraHulls.liveries[best.paint].name+'</h3>'+
+      '<p>'+modes[best.difficulty].label+' · '+time(best.time)+' · 击毁 '+best.kills+' · 连击 × '+best.combo+'</p></div></div>':
+      '<p class="mt">旧记录未保存最高分时的配置。</p>';
+    const routes=m.voyage?'<h3 class="subhead">完成过的航路</h3>'+
+      (r.routes?[0,1,2,3].map(i=>(r.routes&(1<<i))?'<p class="tone">'+(i&2?'B':'A')+(i&1?'B':'A')+'　'+m.stages[1].choices[i>>1].name+' → '+m.stages[5].choices[i&1].name+'</p>':'').join(''):'<p>旧记录未保存分岔选择。</p>'):'';
+    dialog(head(m.title,(m.voyage?'自由航程':'战役')+'  /  '+sectors[m.sector].name+'  /  '+code(m))+
+      stats(['最高星级',stars(r.stars)],['最高分',r.score],['最快时间',time(r.time)])+
+      details+'<h3 class="subhead">返航记录</h3><p>'+m.outro+'</p>'+routes+
+      actions(btn('back','返回日志','','back'),primary('replayEntry','重飞任务','replay',id)));
+    if(best)ship($('bestShip'),best.weapon,.32,best.paint)
+  }
   function hangar(){
     const s=S.data.settings;
     dialog(head('奥德赛号 · 机库','HANGAR  /  OD — 07')+
+      '<div class="finish-bar"><span><i style="background:'+AstraHulls.liveries[S.data.paint.active].color+'"></i>'+AstraHulls.liveries[S.data.paint.active].name+'</span><small>'+S.data.paint.owned.length+' / 12</small>'+btn('yard','星区涂装','','ship')+'</div>'+
       '<div class="grid3">'+guns.map((gun,i)=>btn('weapon','<canvas width="320" height="210" data-ship="'+i+'"></canvas><span class="index">'+gun.en+'</span><strong>'+gun.name+'</strong><small>'+gun.desc+'</small><small class="tone">'+(i===s.variant?'已装配  ·  ':'')+gun.damage+(i===2?' × 2':'')+' 威力  /  '+gun.cd+' s</small>','card '+(i===s.variant?'active':''),'',i)).join('')+'</div>'+
-      strip('<b>常驻改装</b>','<span class="warm">可用 '+S.data.bank+' 点</span>','<span class="spacer"></span>',btn('refund','返还点数','','replay','',S.data.bank===S.data.earned))+
+      strip('<b>常驻改装</b>','<span class="warm">可用 '+S.data.bank+' 点</span>','<span class="spacer"></span>',btn('refund','返还点数','','replay','',!S.invested))+
       '<div class="grid3">'+Object.entries(masters).map(([k,[name,desc]])=>{
         const lv=S.data.tech[k]||0;
-        return btn('buy','<b>'+name+' · '+lv+'/5</b><span class="warm">'+(lv===5?'已满':'＋ '+(lv+1)+' 点')+'</span><small>'+desc+'</small>','chip','',k,lv>=5||S.data.bank<=lv)
-      }).join('')+'</div><p class="mt">首次完成战役、提高星级可得改装点。改装与武装从下一次新任务起生效。</p>'+
-      actions(btn('back','完成装配','primary','check')),'wide')
+        return btn('buy','<b>'+name+' · '+lv+'/5</b><span class="warm">'+(lv===5?'已满':'消耗 '+(lv+1)+' 点')+'</span><small>'+desc+'</small>','chip','',k,lv>=5||S.data.bank<=lv)
+      }).join('')+'</div><p class="mt">完成新的战役或航程、提高星级可得改装点。武装与常驻改装在新出发时生效，涂装也可用于续飞。</p>'+
+      actions(btn('back','完成装配','primary','check')),'wide garage')
   }
   function controls(g){
     const p=g.p;
@@ -343,7 +403,7 @@
       '<div class="grid3">'+g.offer.map((k,i)=>{
         const [name,desc,ic,max]=upgrades[k];
         return btn('choose','<span class="inline">'+icon(ic)+'<span class="index">'+((g.up[k]||0)+1)+' / '+max+' 级</span><span class="spacer"></span><kbd>'+(i+1)+'</kbd></span><strong>'+name+'</strong><small>'+desc+'</small>'+linkText(g,k),'card','',k)
-      }).join('')+'</div>'+strip('<small>已暂停 · 强化持续到任务结束</small>','<span class="spacer"></span>',btn('reroll','重选 × '+g.rerolls,'','replay','',!g.rerolls))+
+      }).join('')+'</div>'+strip('<small>已暂停 · 强化持续到任务结束</small>','<span class="spacer"></span>',btn('home','保存离开','','save'),btn('reroll','重选 × '+g.rerolls,'','replay','',!g.rerolls))+
       tags(g)+activeLinks(g),'wide')
   }
   function activeLinks(g){
@@ -379,10 +439,13 @@
         '<p class="warm">'+fail+'</p><div class="hint">'+rules[g.rule].tip+' '+AstraWeather.names[g.stage.hazard][1]+'</div>')+
       stats(['战斗时间',time(g.t)],['击毁',g.totalKills],['得分',won?report.score:Math.round(g.score*g.mode.bonus)])+
       '<p>最高连击 × '+g.topCombo+'　船体 '+Math.ceil(g.p.hp)+' / '+g.p.maxHp+'　'+modes[g.difficulty].label+'</p>'+
+      (won&&!g.practice?'<div class="rewardLine">'+
+        (report.high?'<span class="green">最高分纪录</span>':'<span>最高分 '+(S.data.records[m.id]?.score||0)+'</span>')+
+        (report.newSector&&!S.finish(m.sector+1).owned?btn('yard','新涂装 · '+AstraHulls.liveries[m.sector+1].name,'','ship',m.sector+1):btn('logbook','查看日志','','manual',m.sector))+'</div>':'')+
       (S.warning?'<p class="warm">'+esc(S.warning)+'</p>':'')+moves(g)+tags(g)+(won?'<p>完成任务得一星。船体保留 55% 再得一星，连击达到 8 或总受击低于 35 再得一星。</p>':'')+
       actions(btn('home','主界面','','home'),btn('retry','重试',won?'':'primary','replay'),
         g.practice?btn('sim','演练中心',won?'primary':'','sim'):m.voyage?btn('voyages','自由航程',won?'primary':'','map'):won&&m.id<71?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
   }
   const confirm=(name,tip,action,label)=>dialog(head(name,'ASTRA  /  操作确认')+'<p>'+esc(tip)+'</p>'+actions(btn('back','取消'),primary(action,label,'check')),'narrow');
-  globalThis.AstraUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,map,sim,briefing,hangar,controls,settings,help,tactics,pause,upgrade,transit,end,confirm};
+  globalThis.AstraUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,map,sim,briefing,hangar,yard,logbook,entry,controls,settings,help,tactics,pause,upgrade,transit,end,confirm};
 })();

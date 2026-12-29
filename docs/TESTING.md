@@ -13,14 +13,16 @@
 - `node tests/builds.cjs`、`node tests/boss.cjs` 检查武器和升级组合、三阶段首领战。看各样本结果，统计自动驾驶胜率时不能推断玩家表现。
 - `node tests/objectives.cjs --all` 和 `node tests/voyages.cjs --matrix` 跑全部战役、支线选择组合。时长口径见 [支线说明](VOYAGES.md)。
 - `node tests/storage.cjs` 检查存档隔离、导入损坏保护、旧格式迁移与分岔恢复。已有本地标签时可附加 `--history` 测试旧版实码。
+- `node tests/economy.cjs` 检查机库与航行日志结算，`node tests/liveries.cjs` 在 Edge 渲染三款战机的涂装并检查缓存。
 
 ## 浏览器
 
 - `node tests/audio.cjs` 测试音量、暂停、恢复、换曲和请求次数。`node tests/scenes.cjs` 检查星区与高压航段。
 - `node tests/modes.cjs` 用按键和模拟触控操作全部 12 种任务。默认把动画时间乘 6，可设置环境变量 `ASTRA_TEST_SPEED=1` 使用实时时钟。
-- `node tests/route-browser.cjs` 用 5 倍帧钟从主界面飞完《七号靠桥》，中途刷新。只统计通过状态。
+- `node tests/route-browser.cjs` 用 5 倍帧钟从主界面飞完《七号靠桥》，中途刷新，返航后检查日志中的 BA 选路、配置和重飞入口。
 - `node tests/layout.cjs` 以 0.4 倍帧钟检查 23 种窗口以及模拟触屏操作，不用于评估性能。
-- `node tests/storage-browser.cjs` 在无痕上下文中实测下载、上传、损坏、双标签冲突与模拟配额失败。以上四个浏览器脚本均可附加固定站点 URL。默认测试本地，不改动玩家进度。
+- `node tests/flight-browser.cjs` 用 4 倍帧钟实飞首关、机库换装、窄屏日志与续飞、失败和重试，并从第二个标签页推进下一关测试旧结算页覆盖保护。可用 `ASTRA_TEST_SPEED=1` 改用正常时钟。
+- `node tests/storage-browser.cjs` 在无痕上下文中实测下载、上传、损坏、双标签冲突、失效简报、日志返回与模拟配额失败。以上五个浏览器脚本均可附加固定站点 URL。默认测试本地，不改动玩家进度。
 - `node tests/performance.cjs --rate=4 --runs=2` 在 1600 × 900 的王牌演练中测量帧间隔。可选 `--baseline` 从本地标签 v2.7.0 读取旧脚本，交替测量两版。较高的模拟 CPU 降速倍率用于暴露长帧，不能等同于指定手机或显卡。
 
 场景图与配乐来源分别见 [美术](VISUALS.md)、[配乐](AUDIO.md)。自动模拟和浏览器脚本均不能证明真人留存、移动设备性能或商店上架资格。

@@ -56,8 +56,10 @@ const sizes=[[320,568],[360,640],[375,667],[390,844],[412,915],[568,320],[640,36
     console.log('layout',url,(await snap()).version);
     await check('home');
     const mini=[sizes[0],sizes[3],sizes[5],sizes[7],sizes[11],sizes[18]];
-    for(const op of ['map','voyages','settings','hangar','help','sim']){
-      await click(op);await check(op,mini);if(op!=='sim')await click('back')
+    for(const op of ['map','voyages','logbook','settings','hangar','help','sim']){
+      await click(op);await check(op,mini);
+      if(op==='hangar'){await click('yard');await check('yard',mini);await click('back')}
+      if(op!=='sim')await click('back')
     }
     await click('rule','survey');await check('brief',mini);await click('start');
     await click('tactics');await check('tactics',mini);

@@ -126,3 +126,51 @@ Edge 1600 × 900，白冠熔带第 62 关「逆光排雷」王牌演练，4 倍 
 **改动与复测**　将余额放进按钮内，窄屏横向空间不足时隐藏菜单图标。分岔与得分各占一行。用独立的浏览器配置导入 606 点、360 星、每篇四条分岔的界面测试档，检查 15 个窗口中首页及三个星区的记录，共 60 组。重飞第 120 项时编号、模式、余额和涂装正确。另重跑空档与战斗 106 组布局检查。使用的档案专为检查显示而构造，未计入通关成绩。
 
 **公网实测**　v2.9.0 固定站点五首音频均返回 200，逐首播放进度前进，独立音乐总线非零，见 [音频记录](AUDIO.md)。正常帧钟下探索首关 16.00 秒三星，王牌扫雷 10.88 秒失利，换装、跨页保护、续飞和重试均正常。另测竖屏 390 × 844 同时移动和扫描，旋转至 844 × 390 同时移动与相移，取消触控后摇杆回收，读档后两项技能各计一次。手势由浏览器模拟。经典版扫描发现探针，诊断完成，关闭自动驾驶阻止跃迁，自动驾驶开启后抵达目标，燃料减少 4，可再次更换航点。
+
+## 发布与验收汇总
+
+2026-12-29，独立仓库 `WangXP7/Astra-Cockpit-HUD` 使用 `main` 根目录发布。下表记录各版上线时的状态。固定地址始终展示当前版，标签保留历史源文件。GoodCase 旧站与本地原目录保持原状，独立站另有 [经典版入口](https://wangxp7.github.io/Astra-Cockpit-HUD/classic/)。
+
+| 阶段 | 标签 | 提交 | 本轮重点 | 当次发布 |
+| --- | --- | --- | --- | --- |
+| 独立预览 | [v1.1.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v1.1.0) | [`62f3a4f`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/62f3a4f63e2f8b09d07714da968f47b960f44404) | 原版仪表、暂停和背景音乐 | 已上线并复测 |
+| 01 | [v2.0.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.0.0) | [`d2893e8`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/d2893e8d9f4ad82bea3d45353c7cf494a6b61637) | 战役开局与分队接敌 | 已上线并复测 |
+| 02 | [v2.1.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.1.0) | [`a686968`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/a68696882875875d63d7eea6c25f09c51c513a9a) | 主炮换靶与五组强化联动 | 已上线并复测 |
+| 03 | [v2.2.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.2.0) | [`510ddb3`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/510ddb3c0b9070a2feaceb10e46f7e7c8e14dd00) | 交叉预警与切换配乐 | 已上线并复测 |
+| 04 | [v2.3.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.3.0) | [`73c17ef`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/73c17efd805f7e5995f20a6a997493d1f36c3522) | 三类首领部件与精英机制 | 已上线并复测 |
+| 05 | [v2.4.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.4.0) | [`e2d6734`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/e2d6734c4ddacbbd4013b34571fff2b7eac0d9ee) | 十二星区与危险辨识 | 已上线并复测 |
+| 06 | [v2.5.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.5.0) | [`b7d9063`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/b7d9063f9713decbae9a2335f922fca4d15cbd90) | 十二种目标与单段演练 | 已上线并复测 |
+| 07 | [v2.6.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.6.0) | [`78d7a8f`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/78d7a8fdba61db2ce1f27376c68ac492369e0476) | 四十八篇自由航程与分岔 | 已上线并复测 |
+| 08 | [v2.7.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.7.0) | [`faf692e`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/faf692e9b20935140f8a437d4673dbffad99e822) | 战术指引、相移与触控 | 已上线并复测 |
+| 09 | [v2.8.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.8.0) | [`9868adb`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/9868adb0a41a212a6c02db8d2b76b2402e07e749) | 备用存档与节能渲染 | 已上线并复测 |
+| 10 | [v2.9.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.9.0) | [`b1907eb`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/b1907eb0455b05fc8cb9980527d7c4b19768c042) | 星区涂装、航行日志和重试保护 | 已上线并复测 |
+| 验收修补 | [v2.9.1](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.9.1) | [`76219f1`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/76219f1a1da8f9f192f0929bac9f49d7ea14d636) | 满进度小屏排版 | 已上线并复测 |
+
+### 公网十二种任务
+
+v2.9.0，Windows Edge 151，日冕光矛、探索难度、辅助驾驶。Playwright 经演练菜单进入，界面为 1366 × 768 键鼠和 390 × 844 模拟触屏。帧钟加速六倍，表中是游戏内战斗秒数。每类检查一个航段，歼灭和勘测另测手动跃迁，首领战进入第四段打到结算。每局通过后都核对了战役进度和改装点。
+
+| 目标 | 输入 | 起飞航段 | 战斗秒数 | 击毁 | 强化次数 | 结果 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 歼灭 | 键鼠 | 1 | 3.9 | 5 | 1 | 可跃迁 |
+| 勘测 | 模拟触控 | 1 | 21.0 | 27 | 3 | 可跃迁 |
+| 守站 | 键鼠 | 1 | 24.9 | 36 | 4 | 可跃迁 |
+| 营救 | 模拟触控 | 1 | 21.5 | 29 | 4 | 可跃迁 |
+| 破阵 | 键鼠 | 1 | 24.1 | 29 | 3 | 可跃迁 |
+| 领航 | 模拟触控 | 1 | 25.8 | 38 | 4 | 可跃迁 |
+| 截击 | 键鼠 | 1 | 25.5 | 41 | 4 | 可跃迁 |
+| 扫雷 | 模拟触控 | 1 | 20.8 | 32 | 4 | 可跃迁 |
+| 打捞 | 键鼠 | 1 | 25.7 | 38 | 4 | 可跃迁 |
+| 护航 | 模拟触控 | 1 | 25.4 | 36 | 4 | 可跃迁 |
+| 接管 | 键鼠 | 1 | 26.9 | 42 | 4 | 可跃迁 |
+| 决战 | 模拟触控 | 4 | 43.1 | 44 | 5 | 胜利 |
+
+同一版本另用五倍帧钟，经自由航程入口完成《七号靠桥》十段。两次选择分别为 B、A，分别在选路前和选路后重载。游戏内 253.92 秒，19 级、三星、80,905 分、击毁 502、最高连击 60。战役未完成槽仍可读，自由航程完成槽清空，日志可回看和重飞。这是独立测试场次，战斗时间与第十轮的本地截图不同。
+
+### 最终站点
+
+- v2.9.1 调整首页、日志及对应的资源版本标记。通过 HTTPS 在浏览器内核对 32 个运行文件，包括新版与经典版入口、脚本、样式、图像和音乐，总计 20,755,704 字节。HTTP 返回、逐文件长度与 SHA-256 均与本地一致。
+- Edge 151 与 Chromium 153 均从首页进入战斗、移动、扫描、升级、暂停、刷新续飞，再转到手机宽度演练和经典入口。两次均确认五张原画可解码，战斗音乐有输出，未捕获页面脚本异常。两个浏览器使用同一内核家族。
+- 复测 106 组常规布局和 60 组满进度布局，未出现受测项越界。模拟双指拖动时触发扫描，相移与横竖屏切换、触摸取消、存档恢复均通过。触摸记录在 [测试方法](TESTING.md) 中可复现。
+- 内容时长取无常驻改装的探索难度自动模拟，详见 [战役](CAMPAIGN.md) 和 [航程](VOYAGES.md)。每次飞行的武装、选路、目标完成时机都会影响战斗时间。任务数和分钟数不能说明实际留存。
+- 验收覆盖网页试玩。真人长期体验、手机真机、实体音响、独立商用权属核验和商店审核仍未完成。美术与声音来源见 [场景](VISUALS.md)、[舰艇](HULLS.md)、[音频](AUDIO.md)。

@@ -75,7 +75,7 @@
     const time=secs*(g.difficulty==='story'?1.28:g.difficulty==='ace'?.93:1);
     g.stats.firstThreat??=g.t;
     const a={type,x:owner.x,y:owner.y,tx,ty,width,amount:damage,time,max:time,source:owner.id??null,...props};
-    g.threats.push(a);if(type!=='burst')g.sound('warn',tx);return a
+    g.threats.push(a);if(type!=='burst')g.sound('warn',type==='blast'?tx:owner.x);return a
   }
   function bullet(g,e,angle,speed,amount,r=5,color='#ff8755'){
     if(g.ordnance.length>=165)return;
@@ -91,7 +91,7 @@
   }
   function mineBlast(g,e){
     warn(g,e,'blast',e.x,e.y,e.task?145:97,.94,24,{source:null,label:'地雷'});
-    g.sound('warn',e.x)
+    // warn() owns the audio cue.
   }
   function aimLine(g,e,point,type,width,time,dmg){
     const angle=aim(e,point),length=1660;

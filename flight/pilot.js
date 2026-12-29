@@ -32,7 +32,7 @@
     S.suspend(g);checkpoint=g.t;
   }
   function music(){
-    const scene=!g?'hangar':['victory','defeat'].includes(g.flight)?g.flight:g.boss?'boss':'flight';
+    const scene=!g?'hangar':['victory','defeat'].includes(g.flight)?g.flight:g.bossSent?'boss':'flight';
     A.scene(scene,g?.mission.sector||0);
     A.pause(!!g&&['battle','jump'].includes(g.flight)&&!!route)
   }
@@ -42,7 +42,7 @@
     switch(route){
       case 'map':U.map(p.sector,p.practice);break;
       case 'sim':U.sim();break;
-      case 'brief':U.briefing(p.id,p.practice,p.index);break;
+      case 'brief':U.briefing(p.id,p.practice,p.index);A.prime(p.sector);break;
       case 'hangar':U.hangar();break;
       case 'settings':U.settings(!!g);break;
       case 'systems':U.controls(g);break;
@@ -59,16 +59,17 @@
     if(keep)$('panel').scrollTop=top;
     music()
   }
-  function show(next,root=false){
+  function show(next,root=false,selection){
     clearInput();
-    if(root)history=[];else if(route!==next)history.push(route);
+    if(root)history=[];else if(route!==next)history.push({route,pick:{...pick}});
+    if(selection)pick=selection;
     if(next==='upgrade')draftTime=performance.now();
     route=next;render()
   }
   function back(){
     if(!route){if(g)pause();return}
     if(['upgrade','transit','end'].includes(route))return;
-    route=history.pop()||null;
+    const step=history.pop();route=step?.route||null;if(step)pick=step.pick;
     if(!route&&g&&!['battle','jump'].includes(g.flight)){prev='';state();return}
     clearInput();render()
   }
@@ -127,7 +128,7 @@
     enter(game,game.simStart||0)
   }
   function brief(id,practice,index=0,root=false){
-    pick={id,practice,index,sector:missions[id].sector};show('brief',root)
+    show('brief',root,{id,practice,index,sector:missions[id].sector})
   }
   function toggleFull(){
     try{
@@ -159,7 +160,7 @@
       case 'map':case 'simMap':{
         const practice=type==='simMap',slot=S.summary(practice);
         const ix=slot?.id??(practice?0:S.unlocked());
-        pick={id:ix,sector:missions[ix].sector,index:0,practice};show('map');break
+        show('map',false,{id:ix,sector:missions[ix].sector,index:0,practice});break
       }
       case 'sector':pick.sector=n;render(true);break;
       case 'select':brief(n,pick.practice);break;

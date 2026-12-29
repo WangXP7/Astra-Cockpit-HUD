@@ -118,9 +118,10 @@
     if(ally){
       h.hp=Math.max(0,h.hp-val);g.effect('hurt',h.x,h.y,{amount:val});return
     }
-    const loss=Math.max(0,val-p.shield);p.shield=Math.max(0,p.shield-val);
+    const wasShielded=p.shield>0,loss=Math.max(0,val-p.shield);p.shield=Math.max(0,p.shield-val);
     p.hp=Math.max(0,p.hp-loss);p.hit=.36;p.regen=3.5;g.danger=.42;
-    g.stats.hurt+=val;g.sound('hurt',p.x);g.effect('hurt',p.x,p.y,{amount:val});
+    g.stats.hurt+=val;g.sound('hurt',p.x);g.effect('hurt',p.x,p.y,{amount:val,color:loss?'#ff784a':'#55d4ff',hull:loss>0});
+    if(wasShielded&&p.shield<=0)g.notice('护盾耗尽 · 使用屏障',1.35);
     if(p.hp<=0)g.fail(src+'击穿船体');
   }
   function arc(g,r,dmg,mini=false){

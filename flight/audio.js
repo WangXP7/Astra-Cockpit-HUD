@@ -240,6 +240,26 @@
       transport();
     }, Math.max(240,(duration - positionOf(current) % duration - .8)*1000));
   }
+  // Keep the short menu-to-flight gap useful even on a cold connection.
+  // Cache only the two most recently requested compressed tracks, never playing
+  // them without an explicit gesture. Clones are needed because decoding detaches buffers.
+  const bytesByName=new Map();
+  function musicBytes(name){
+    if(bytesByName.has(name))return bytesByName.get(name);
+    const work=fetch(url(name)).then(response=>{
+      if(!response.ok)throw new Error(name+' HTTP '+response.status);
+      return response.arrayBuffer()
+    });
+    bytesByName.set(name,work);
+    work.catch(()=>{if(bytesByName.get(name)===work)bytesByName.delete(name)});
+    while(bytesByName.size>2)bytesByName.delete(bytesByName.keys().next().value);
+    return work
+  }
+  function prime(index){
+    if(fileMode||!wantsMusic()||navigator.connection?.saveData)return;
+    const name=songs[index % songs.length];
+    if(name&&name!==source?.name&&name!==cache?.name)musicBytes(name).catch(()=>{});
+  }
   async function transport() {
     if (!wantsMusic()) return;
     if (fileMode) { stream(); return; }
@@ -251,12 +271,9 @@
       let buffer;
       if (cache?.name === name) buffer = cache.buffer;
       else {
-        const response = await fetch(url(name));
-        if (!response.ok) throw new Error(name + ' HTTP ' + response.status);
+        const bytes = await musicBytes(name);
         if (id !== serial) return;
-        const bytes = await response.arrayBuffer();
-        if (id !== serial) return;
-        buffer = await ctx.decodeAudioData(bytes);
+        buffer = await ctx.decodeAudioData(bytes.slice(0));
         if (id !== serial) return;
         cache = {name,buffer};
       }
@@ -455,5 +472,5 @@
       voices:playing.size, error:lastError
     };
   }
-  window.AstraAudio = Object.freeze({ unlock, set, scene, pause, sfx, status });
+  window.AstraAudio = Object.freeze({ unlock, set, scene, pause, sfx, status, prime });
 })();

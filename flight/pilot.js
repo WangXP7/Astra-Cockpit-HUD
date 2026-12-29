@@ -19,7 +19,11 @@
     const el=$('field'),w=el.clientWidth,h=el.clientHeight,v=$('space');
     if(w<1||h<1)return;
     const portrait=w<h*.97,ratio=portrait?3/5:5/3;
-    v.style.width=Math.round(Math.min(w,h*ratio))+'px';
+    const wide=Math.round(Math.min(w,h*ratio)),margin=(w-wide)/2;
+    el.classList.toggle('vertical',portrait);
+    el.classList.toggle('rails',margin>=104&&h>490&&getComputedStyle($('left')).flexDirection==='row');
+    el.style.setProperty('--margin',Math.floor(margin)+'px');
+    v.style.width=wide+'px';
     v.style.height=Math.round(Math.min(h,w/ratio))+'px';
     display.resize();display.draw(g,0)
   }
@@ -38,6 +42,7 @@
   }
   function render(keep=false){
     const top=keep?$('panel').scrollTop:0;
+    const focus=keep&&document.activeElement.matches('#panel button:focus-visible')?document.activeElement.dataset:null;
     const p=pick;
     switch(route){
       case 'map':U.map(p.sector,p.practice,p.voyage);break;
@@ -47,6 +52,7 @@
       case 'settings':U.settings(!!g);break;
       case 'systems':U.controls(g);break;
       case 'help':U.help(g);break;
+      case 'tactics':U.tactics(g);break;
       case 'pause':U.pause(g);break;
       case 'upgrade':U.upgrade(g);break;
       case 'transit':U.transit(g);break;
@@ -57,6 +63,10 @@
       default:if(g){U.close();U.sync();U.hud(g)}else U.home()
     }
     if(keep)$('panel').scrollTop=top;
+    if(focus){
+      const node=[...$('panel').querySelectorAll('button:enabled')].find(b=>b.dataset.do===focus.do&&b.dataset.id===focus.id);
+      node?.focus({preventScroll:true})
+    }
     music()
   }
   function show(next,root=false,selection){
@@ -184,7 +194,7 @@
       }
       case 'retry':start(g.mission.id,g.practice,simStart,g.difficulty,g.variant,g.drill);break;
       case 'pause':pause();break;
-      case 'sim':case 'help':case 'settings':case 'hangar':case 'retryAsk':case 'systems':
+      case 'tactics':case 'sim':case 'help':case 'settings':case 'hangar':case 'retryAsk':case 'systems':
         if(canFly()){store();history=[]}
         show(type);break;
       case 'weapon':setting('variant',n);render(true);break;
@@ -287,7 +297,7 @@
     if(k==='Escape'||k==='KeyP'){
       if(!e.repeat){e.preventDefault();A.unlock();back()}return
     }
-    if(e.target.matches('input')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(k)&&route)return;
+    if(e.target.matches('input')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(k)&&(route||e.target.matches(':focus-visible')&&k!=='Space'))return;
     if(canFly()&&moves.includes(k)){e.preventDefault();keys.add(k);return}
     if(e.repeat)return;
     if(e.target.closest('button,a')&&['Enter','Space'].includes(k)&&(!g||route))return;
@@ -304,6 +314,7 @@
     }
     else if(!canFly())return;
     else if(flyKey[k])act('cast',flyKey[k]);
+    else if(k==='KeyH')act('tactics');
     else if(k==='KeyT')act('assist');
     else if(k==='KeyL')act('lock');
     else if(key>=1&&key<=4)act('pilotPower',powers[key-1]);
@@ -344,7 +355,7 @@
     requestAnimationFrame(frame)
   }
   function snapshot(){
-    return {version:$('version').textContent,screen:route||(!g?'home':g.flight),fps,portrait:display.portrait,slot:pick.practice?'sim':'flight',
+    return {version:$('version').textContent,screen:route||(!g?'home':g.flight),fps,portrait:display.portrait,slot:g?(g.practice?'sim':g.mission.voyage?'voyage':'flight'):pick.practice?'sim':pick.voyage?'voyage':'flight',
       ...(g?{id:g.mission.id,practice:g.practice,drill:g.drill,route:g.route,fork:g.fork,maneuvers:g.maneuvers,stage:g.index,rule:g.rule,flight:g.flight,t:g.t,health:g.p.hp,shield:g.p.shield,energy:g.p.energy,x:g.p.x,y:g.p.y,
         power:g.p.power,assist:g.p.assist,throttle:g.p.throttle,variant:g.variant,level:g.level,score:g.score,
         kills:g.totalKills,foes:g.enemies.length,ammo:g.ordnance.length,objective:g.objective,hint:g.hint,threats:g.threats.length,offer:g.offer,up:g.up,

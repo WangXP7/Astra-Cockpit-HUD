@@ -214,12 +214,13 @@
       c.translate(p.x,p.y);
       if(this.portrait)c.rotate(-Math.PI/2);
       const top=this.portrait?p.x:p.y,across=this.portrait?720-p.y:p.x,wide=this.portrait?720:1200;
-      const w=this.small?190:134,h=this.small?38:28;
+      const magnify=this.small?clamp(.44/this.scale,1,1.55):1;
+      const w=this.small?190*magnify:134,h=this.small?38*magnify:28;
       const y=top>r+h+32?-r-h:r+5;
       c.translate(clamp(across,w/2+4,wide-w/2-4)-across,y);
       c.fillStyle='#27100bda';c.fillRect(-w/2,0,w,h);
       c.fillStyle='#ff995c';c.fillRect(-w/2,h-3,w*clamp(danger.time/danger.max,0,1),3);
-      c.font='bold '+(this.small?23:16)+'px Bahnschrift, Microsoft YaHei, sans-serif';
+      c.font='bold '+(this.small?23*magnify:16)+'px Bahnschrift, Microsoft YaHei, sans-serif';
       c.fillStyle='#ffe9ba';c.textAlign='center';c.textBaseline='middle';
       c.fillText(kind+'  '+imminent.toFixed(1)+'s',0,h/2-1,w-10);c.restore()
     }
@@ -356,6 +357,7 @@
     radar(g){
       const c=this.r,w=c.canvas.width/2,h=c.canvas.height/2;
       c.save();c.translate(w,h);c.clearRect(-w,-h,w*2,h*2);
+      if(this.portrait)c.rotate(Math.PI/2);
       const r=Math.min(w,h)-9;
       for(let i=1;i<=3;i++)circle(c,0,0,r*i/3,'','#81bcd84f',1.5);
       path(c,[[-r,0],[r,0]],'#b9e1f83a');path(c,[[0,-r],[0,r]],'#b9e1f83a');
@@ -373,7 +375,7 @@
       if(s>.02){c.translate(s*Math.cos(t*151),s*Math.sin(t*103));this.shake*=Math.exp(-12*dt)}
       this.space(g);
       c.beginPath();c.rect(0,0,1200,720);c.clip();
-      AstraObjectives.draw(c,g,this.small,this.portrait);
+      AstraObjectives.draw(c,g,this.small,this.portrait,this.scale);
       this.telegraphs(g);this.ships(g);this.effects(dt);this.shots(g);this.alerts(g);
       // Keep the collision core legible through overlapping impact glows.
       if(g.p.hp>0){

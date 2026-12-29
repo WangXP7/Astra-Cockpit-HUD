@@ -7,21 +7,21 @@
   <title>ASTRA · 归航灯链 | 飞船驾驶舱</title>
   <link rel="icon" href="assets/emblem.svg">
   <link rel="preload" as="image" href="assets/keyart.png">
-  <link rel="stylesheet" href="flight/ui.css?v=2.6.0">
-  <script src="flight/campaign.js?v=2.6.0" defer></script>
-  <script src="flight/voyages.js?v=2.6.0" defer></script>
-  <script src="flight/core.js?v=2.6.0" defer></script>
-  <script src="flight/weapons.js?v=2.6.0" defer></script>
-  <script src="flight/foes.js?v=2.6.0" defer></script>
-  <script src="flight/weather.js?v=2.6.0" defer></script>
-  <script src="flight/hulls.js?v=2.6.0" defer></script>
-  <script src="flight/objectives.js?v=2.6.0" defer></script>
-  <script src="flight/audio.js?v=2.6.0" defer></script>
-  <script src="flight/sky.js?v=2.6.0" defer></script>
-  <script src="flight/render.js?v=2.6.0" defer></script>
-  <script src="flight/save.js?v=2.6.0" defer></script>
-  <script src="flight/ui.js?v=2.6.0" defer></script>
-  <script src="flight/pilot.js?v=2.6.0" defer></script>
+  <link rel="stylesheet" href="flight/ui.css?v=2.7.0">
+  <script src="flight/campaign.js?v=2.7.0" defer></script>
+  <script src="flight/voyages.js?v=2.7.0" defer></script>
+  <script src="flight/core.js?v=2.7.0" defer></script>
+  <script src="flight/weapons.js?v=2.7.0" defer></script>
+  <script src="flight/foes.js?v=2.7.0" defer></script>
+  <script src="flight/weather.js?v=2.7.0" defer></script>
+  <script src="flight/hulls.js?v=2.7.0" defer></script>
+  <script src="flight/objectives.js?v=2.7.0" defer></script>
+  <script src="flight/audio.js?v=2.7.0" defer></script>
+  <script src="flight/sky.js?v=2.7.0" defer></script>
+  <script src="flight/render.js?v=2.7.0" defer></script>
+  <script src="flight/save.js?v=2.7.0" defer></script>
+  <script src="flight/ui.js?v=2.7.0" defer></script>
+  <script src="flight/pilot.js?v=2.7.0" defer></script>
 </head>
 <body>
 <div id="app">
@@ -55,7 +55,7 @@
     <div class="plate"><div class="cross"></div><span>OD – 07</span><b>奥德赛号</b><small id="homeGun"></small></div>
     <footer>
       <a href="./classic/index.html"><span data-icon="classic"></span>经典驾驶舱</a>
-      <i class="line"></i><span id="stored">本地存档</span><span id="version">V2.6.0</span>
+      <i class="line"></i><span id="stored">本地存档</span><span id="version">V2.7.0</span>
     </footer>
   </section>
   <section id="bridge" hidden>
@@ -88,6 +88,26 @@
       </div>
     </aside>
     <div id="field">
+      <div class="wingrail port">
+        <div class="instrument">
+          <div class="tag">DRIVE</div><strong id="sideGun"></strong>
+          <span id="sideSpeed"></span>
+          <label>推力<input type="range" min="0" max="100" data-setting="throttle" aria-label="推力"></label>
+        </div>
+        <div class="instrument">
+          <div class="tag">POWER</div>
+          <div class="powers" id="sidePowers"></div>
+          <small id="sideSplit"></small>
+        </div>
+      </div>
+      <div class="wingrail starboard">
+        <div class="instrument">
+          <div class="tag">RADAR</div>
+          <canvas id="sideRadar" width="320" height="320"></canvas>
+          <small id="sideRange"></small><button data-do="lock">锁定切换</button>
+        </div>
+        <div class="instrument"><strong id="sideWeather"></strong><small id="sideTip"></small></div>
+      </div>
       <div id="space">
         <canvas id="view" aria-label="飞行区域，拖动任意位置操纵飞船"></canvas>
         <div id="joy" hidden><i></i></div>
@@ -97,12 +117,12 @@
       </div>
     </div>
     <aside id="right">
-      <div class="instrument orders">
+      <button class="instrument orders" data-do="tactics" title="战术指引 H" aria-label="本段目标与战术指引">
         <div class="tag">OBJECTIVE <i id="taskID"></i></div>
         <strong id="taskName"></strong>
         <span class="meter"><i id="taskMeter"></i></span>
-        <span id="taskTip"></span>
-      </div>
+        <span id="taskTip"></span><span class="ask" aria-hidden="true">?</span>
+      </button>
       <div class="instrument tracker">
         <div class="tag">RADAR <i id="contacts"></i></div>
         <canvas id="radar" width="320" height="320"></canvas>
@@ -119,7 +139,7 @@
       <div class="rank"><div><b id="level"></b><small id="xp"></small></div><span class="meter"><i id="xpMeter"></i></span></div>
       <div id="skills"></div>
       <div class="score"><small id="streak"></small><b id="score"></b></div>
-      <button class="quick" data-do="systems" data-icon="power" aria-label="飞行控制"></button>
+      <button class="quick" data-do="systems" aria-label="飞行控制"><span data-icon="power"></span><small id="powerName"></small></button>
     </div>
   </section>
   <div id="layer" hidden><article id="panel" role="dialog" aria-modal="true" aria-label="驾驶舱面板" tabindex="-1"></article></div>

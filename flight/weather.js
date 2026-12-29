@@ -18,7 +18,11 @@
       const d=distance(v,g.p)||1;
       const f=dt*clamp(165-.27*d,0,145);
       g.p.x=clamp(g.p.x+f*(v.x-g.p.x)/d,35,1165);g.p.y=clamp(g.p.y+f*(v.y-g.p.y)/d,45,675);
-      if(d<44)g.hurt(9,'引力井')
+      // Persistent contact is one hit per damage interval, including shield blocks.
+      if(d<44&&g.time>=(v.nextHit||0)){
+        v.nextHit=g.time+.36;
+        g.hurt(9,'引力井')
+      }
     }
     g.zoneClock-=dt;
     if(g.zoneClock<=0){

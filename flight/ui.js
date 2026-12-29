@@ -56,6 +56,62 @@
   const choices=(action,keys,current)=>Object.entries(keys).map(([k,v])=>btn(action,v,k===current?'active':'','',k)).join('');
   const difficulties=()=>strip('<b>难度</b>',choices('difficulty',{story:'探索',normal:'标准',ace:'王牌'},S.data.settings.difficulty));
   const tags=g=>'<div class="tags">'+Object.entries(g.up).filter(([k])=>Object.hasOwn(upgrades,k)).map(([k,n])=>'<span>'+upgrades[k][0]+' × '+esc(n)+'</span>').join('')+'</div>';
+  const techniques=[
+    ['disarm','静默拆雷','pulse','扫雷时先扫描，再用脉冲击毁标记中的水雷，避免殉爆。'],
+    ['uplink','屏障中继','shield','接管时在敌机尚未清空的通讯圈内开屏障，接管加快 65%。每圈计一次。'],
+    ['supply','支援维修','shield','改为护盾配电，在受损友舰 226 米内开屏障，最多修复 32 点。'],
+    ['slip','借道加速','dash','用巡航配电过门，或相移穿门。相移冷却清零，恢复 12 能量。'],
+    ['recycle','拆解补盾','scan','在扫描标记生效时回收残骸，每件最多补 11 护盾。']
+  ];
+  const drill={
+    hunt:['先找炮艇','点按远程炮艇锁定。等敌机靠近时扫描，接脉冲清弹、击退并连锁。'],
+    escort:['跟上货轮','守在船身侧前方，拦下两翼来敌。消灭敌机可以缩短护航航程。','supply'],
+    defense:['守住空间站','优先消灭靠近空间站的敌机。用屏障保护附近的友军。','supply'],
+    survey:['入圈再扫描','沿虚线飞到亮起的信标。进入圈内，扫描键亮起时按下。拦截编队出现后，穿过金色中继环可少打几架。'],
+    salvage:['贴近残骸','靠近亮起的残骸即可回收。最后一件入舱后，进入撤离环。','recycle'],
+    intercept:['守住红线','先拦最接近警戒线的突防艇。失去目标时开扫描或靠近，解除隐蔽。'],
+    mines:['制止殉爆','用扫描定位隐雷。红圈出现时立刻离开爆炸范围。','disarm'],
+    capture:['守在通讯圈内','飞进绿色通讯圈并停留至读条完成。清场可进一步加快接管。','uplink'],
+    rescue:['优先低氧舱','看剩余供氧时间，先贴近最紧急的救生舱。扫描可给救生舱补氧 6 秒。'],
+    convoy:['依次穿门','跟随虚线，先穿过亮起的航门。观察下一个方向再调整推力。','slip'],
+    siege:['先拆锚点','沿紫色联线找到护盾锚。点按锚点集火。护盾瓦解后再击毁旗舰。'],
+    boss:['切断联结','先消灭前锋。转阶段时点按紫色联结末端的部件，摧毁后再集火核心。为红色预警留一次相移。']
+  };
+  function coaching(g){
+    const p=g.p,o=g.obj,k=g.rule,near=q=>q&&AstraCore.distance(p,q)<=q.r;
+    if(o.finished||g.flight!=='battle')return '';
+    let cue='';
+    if(k==='survey'&&!o.lock&&near(o.points[0]))cue='scan';
+    else if(o.ally&&p.barrier<=0&&AstraCore.distance(p,o.ally)<226&&(o.ally.hp<o.ally.max||g.ordnance.length>0))cue='shield';
+    else if(k==='capture'&&!g.cleared&&near(o.points[0])&&!p.barrier)cue='shield';
+    else if(k==='mines'&&g.enemies.some(e=>e.task==='ordnance'&&AstraCore.distance(p,e)<270+65*(g.up.arc||0)))cue=g.scanLeft?'pulse':'scan';
+    else if(k==='rescue'&&o.points.some(q=>q.air<9))cue='scan';
+    else if(k==='salvage'&&!g.scanLeft&&!o.exiting&&o.points.some(q=>AstraCore.distance(p,q)<165))cue='scan';
+    else if(k==='intercept'&&g.enemies.some(e=>e.invulnerable&&e.task==='runner'))cue='scan';
+    else if(g.mission.id===0&&g.index===0&&g.time>1.75&&p.cool.scan===0&&!g.stats.casts.scan)cue='scan';
+    else if(g.mission.id===0&&g.scanLeft&&!g.stats.casts.pulse&&g.enemies.some(e=>AstraCore.distance(e,p)<270))cue='pulse';
+    return cue&&p.cool[cue]<=.001&&p.energy>=skills[cue].cost?cue:''
+  }
+  function tactics(g){
+    const [title,tip,tech]=drill[g.rule],info=techniques.find(x=>x[0]===tech),cue=coaching(g);
+    const weather=AstraWeather.names[g.stage.hazard];
+    dialog(head(rules[g.rule].name+' · '+title,'战术指引  /  '+g.mission.title+'  /  已暂停')+
+      '<p class="tone">'+esc(g.hint.title)+' · '+esc(g.hint.detail)+'</p><div class="hint">'+tip+'</div>'+
+      (cue?'<p class="green">'+icon(cue)+' 当前可用 · '+skills[cue].name+' ['+skills[cue].key+']</p>':'')+
+      (info?'<p class="mt"><strong>'+info[1]+' · +160</strong>　'+info[3]+'</p>':'')+
+      '<p class="mt"><span class="warm">'+weather[0]+'</span>　'+weather[1]+'</p>'+
+      '<p class="mt">拖动或按方向键移动。主炮自动开火，点按敌舰锁定。金色边角标出此刻适用的技能。</p>'+
+      actions(btn('systems','配电','','power'),btn('help','手册','','manual'),primary('resumeGame','继续飞行','launch')))
+  }
+  function skillInfo(g,k){
+    const s=skills[k];if(!g)return s.tip;
+    const u=g.up;
+    if(k==='scan')return '全场标记 '+ +(4+1.5*(u.scope||0)+.3*g.tech.lens).toFixed(1)+' 秒，易伤 '+(30+24*(u.shatter||0))+'%，入圈扫描校准信标。';
+    if(k==='pulse')return '击退 '+(270+65*(u.arc||0))+' 米内敌机，清弹并对标记敌机连锁。';
+    if(k==='shield')return '拦截伤害 '+ +(2.6+.7*(u.wall||0)).toFixed(1)+' 秒，保护附近友军，格挡时补充护盾。';
+    if(k==='drone')return '呼叫 '+(1+(u.wing||0))+' 架僚机协同射击 '+(10+2*(u.wing||0)+.5*g.tech.wing)+' 秒，优先追击锁定目标。';
+    return s.tip
+  }
   function ship(el,variant,angle=0){
     const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);
     AstraHulls.draw(c,'pilot',el.width/2,el.height*.46,el.height*.79,angle,2,{variant,thrust:.43})
@@ -65,6 +121,7 @@
     $('layer').hidden=false;
     $('home').inert=$('bridge').inert=true;
     panel.className=size;panel.innerHTML=markup;panel.scrollTop=0;
+    panel.setAttribute('aria-label',panel.querySelector('h2')?.textContent||'驾驶舱面板');
     panel.focus({preventScroll:true});
     sync();
     panel.querySelectorAll('[data-ship]').forEach(el=>ship(el,Number(el.dataset.ship),.62));
@@ -96,6 +153,10 @@
   const vitals={shield:['护盾','#79dcff','shield','maxShield'],hp:['船体','#8defc2','ship','maxHp'],energy:['能量','#ffc076','power','maxEnergy']};
   $('vitals').innerHTML=Object.entries(vitals).map(([k,[name,color,i]])=>'<div class="reading" style="--tone:'+color+'"><span>'+icon(i)+name+'</span><b><span id="v-'+k+'"></span><small id="max-'+k+'"></small></b><span class="meter"><i id="m-'+k+'"></i></span></div>').join('');
   $('powers').innerHTML=Object.entries(power).map(([k,v],i)=>btn('pilotPower',v.name+'<kbd>'+(i+1)+'</kbd>','','',k,false,'引擎 / 护盾 / 武器 '+v.split.join(' / '))).join('');
+  $('sidePowers').innerHTML=$('powers').innerHTML;
+  const modeButtons=[...$('powers').children,...$('sidePowers').children];
+  const radarCopy=$('sideRadar').getContext('2d');
+  const tips=Object.values(skills);
   $('skills').innerHTML=Object.entries(skills).map(([k,v])=>'<button class="skill" id="sk-'+k+'" data-do="cast" data-id="'+k+'" style="--tone:'+v.color+'" aria-label="'+v.name+'" title="'+v.name+' · '+v.tip+'">'+icon(k)+'<b>'+v.name+'</b><small id="cd-'+k+'"></small><kbd>'+v.key+'</kbd><i></i></button>').join('');
   const skillBars=Object.fromEntries(Object.keys(skills).map(k=>[k,$('sk-'+k).querySelector('i')]));
   function home(){
@@ -116,21 +177,28 @@
     $('steps').innerHTML=m.stages.map((v,i)=>'<i class="'+(i<g.index?'past':i===g.index?'now':'')+'"></i>').join('');
     set('gun',g.weapon.name);set('taskID',rules[g.rule].name);
     set('hazardIndex',code(m));set('hazardTitle',AstraWeather.names[g.stage.hazard][0]);set('hazardTip',AstraWeather.names[g.stage.hazard][1]);
+    for(const el of $('skills').children)delete el.dataset.guide;
+    set('sideGun',g.weapon.name);set('sideWeather',AstraWeather.names[g.stage.hazard][0]);set('sideTip',AstraWeather.names[g.stage.hazard][1]);
     ship($('craft'),g.variant);
     hud(g);
   }
   function hud(g){
-    const p=g.p,h=g.hint;
+    const p=g.p,h=g.hint,cue=coaching(g);
     set('time',time(g.t));set('level','LV. '+fmt(g.level));set('xp',Math.floor(g.xp)+' / '+g.need+' XP');
     setBar($('xpMeter'),g.xp/g.need);
     set('score',fmt(g.score,7));set('streak',g.combo>1?'连击 × '+g.combo:'击毁 '+fmt(g.totalKills));
     set('powerOut',p.throttle+'%');set('velocity',fmt(g.speed,3));
     set('split',power[p.power].split.join('/'));
-    for(const el of $('powers').children)el.classList.toggle('active',el.dataset.id===p.power);
+    for(const el of modeButtons)el.classList.toggle('active',el.dataset.id===p.power);
+    set('powerName',power[p.power].name);
     set('assistTitle',p.assist?'辅助开启':'辅助驾驶');$('assistTitle').parentElement.classList.toggle('active',p.assist);
     const foe=g.enemies.find(e=>e.id===p.lock);
     const foeName=foe?.task==='module'&&g.boss?AstraFoes.modules[g.boss.kind][0]:AstraFoes.names[foe?.kind];
     set('radarText',foe?foeName+' · '+Math.round(AstraCore.distance(p,foe))+' m':'自动索敌 · '+g.range+' m');
+    if($('field').classList.contains('rails')){
+      set('sideSpeed',fmt(g.speed,3)+' m/s');set('sideSplit',power[p.power].split.join(' / '));set('sideRange',$('radarText').textContent);
+      radarCopy.clearRect(0,0,320,320);radarCopy.drawImage($('radar'),0,0)
+    }
     set('contacts',fmt(g.enemies.length));set('lockTitle',foe?'切换目标':'手动锁定');
     set('taskName',h.title);set('taskTip',h.detail);setBar($('taskMeter'),h.ratio);
     for(const [k,v] of Object.entries(vitals)){
@@ -139,10 +207,16 @@
     for(const [k,v] of Object.entries(skills)){
       const cd=p.cool[k],el=$('sk-'+k);
       const live=k==='scan'?g.scanLeft:k==='shield'?p.barrier:k==='drone'?p.drones:0;
-      const dry=cd<.01&&p.energy<v.cost;
-      const text=live>0?live.toFixed(1)+'s':cd>.01?cd.toFixed(1)+'s':dry?'缺能':v.cost?'⚡'+v.cost:'就绪';
+      const dry=cd<=.001&&p.energy<v.cost;
+      const text=cd>.001?Math.max(.1,cd).toFixed(1)+'s':dry?'缺能':v.cost?'耗 '+v.cost:'就绪';
+      if(live>0)el.style.setProperty('--active',clamp(live/({scan:4+1.5*(g.up.scope||0)+.3*g.tech.lens,shield:2.6+.7*(g.up.wall||0),drone:10+2*(g.up.wing||0)+.5*g.tech.wing}[k]||1),0,1).toFixed(3));
+      el.classList.toggle('cue',k===cue);
+      const stamp=g.mission.id+'-'+g.index+'-'+g.level+'-'+g.tech.wing+'-'+g.tech.lens;
+      if(el.dataset.guide!==stamp){
+        el.dataset.guide=stamp;el.title=v.name+' ['+v.key+'] · '+v.cost+' 能量 / '+ +g.duration(k).toFixed(2)+' 秒 · '+skillInfo(g,k)
+      }
       set('cd-'+k,text);setBar(skillBars[k],cd/g.duration(k));
-      el.classList.toggle('live',live>0);el.classList.toggle('rest',!live&&cd>.01);el.classList.toggle('dry',dry);
+      el.classList.toggle('live',live>0);el.classList.toggle('rest',!live&&cd>.001);el.classList.toggle('dry',dry);
     }
     const boss=g.boss;$('boss').hidden=!boss;
     if(boss){
@@ -151,7 +225,11 @@
     }
     const hint=g.mission.id===0&&g.index===0&&g.time<7.5&&!g.stats.firstMove;
     $('message').hidden=g.noticeTime<=0&&!hint;
-    if(!$('message').hidden)set('message',g.noticeTime>0?g.message:'拖动或 WASD 移动 · 主炮自动开火');
+    if(!$('message').hidden){
+      const low=$('field').classList.contains('vertical')?p.x>895:p.y>512;
+      $('message').classList.toggle('high',low&&!boss);
+      set('message',g.noticeTime>0?g.message:matchMedia('(pointer:coarse)').matches?'拖动移动 · 自动开火':'拖动或 WASD 移动 · 自动开火')
+    }
   }
 
   function map(sector,practice,voyage=false){
@@ -194,7 +272,7 @@
       '<div class="hint"><strong>'+rules[rule].name+' · '+(drill?'仅练第 '+(index+1)+' 段':m.stages.length+' 航段')+'</strong>'+rules[rule].tip+(rule==='survey'?'<br>校准后会触发拦截，穿过中继环可跳过部分敌机。':'')+(m.boss&&(!drill||rule==='boss')?'<br>终段首领 · '+m.bossName:'')+'</div>'+
       '<p>'+icon('warning')+AstraWeather.names[a.hazard].join(' · ')+'</p>'+
       difficulties()+'<div class="inline">'+icon('ship')+'<b>'+guns[setting.variant].name+'</b><span class="spacer"></span>'+btn('hangar','机库','','settings')+'</div>'+
-      (id===0&&!practice?'<p class="mt">拖动战场或按 WASD 移动，主炮会自动射击。试试先扫描，再靠近敌群释放脉冲。</p>':'')+
+      (id===0&&!practice?'<p class="mt">拖动或按 WASD 移动，主炮自动射击。先扫描，再靠近敌群释放脉冲。点任务栏的「?」随时查看战术。</p>':'')+
       warning+actions(slot?.id===id?btn('resume','继续航段','','save',m.voyage&&!practice?'voyage':practice?1:0):btn('back','返回','','back'),primary('start',slot?'重新出发':'确认出发','launch')))
   }
   function hangar(){
@@ -220,7 +298,7 @@
   function settings(inFlight){
     const s=S.data.settings;
     dialog(head('系统设置','PREFERENCES  /  '+$('version').textContent)+
-      range('music','配乐')+range('fx','音效')+
+      range('music','配乐')+range('fx','音效')+(inFlight?'<p>暂停期间配乐已停止，继续飞行时按新音量播放。</p>':'')+
       '<div class="grid2 mt">'+toggle('mute','全局静音')+toggle('reduced','减少动态效果')+toggle('damage','伤害数字')+toggle('autoJump','自动跃迁')+toggle('assist','辅助驾驶')+btn('fullscreen','全屏切换','','full')+'</div>'+
       strip('<b>画质</b>',choices('density',{auto:'自动',low:'节能',high:'高清'},s.density))+
       (inFlight?'':difficulties()+range('throttle','默认推力')+
@@ -232,21 +310,23 @@
   function help(g){
     const item=(ic,name,text,color)=>'<div class="help-item" style="--tone:'+(color||'#81e4f6')+'">'+icon(ic)+'<b>'+name+'</b><p>'+text+'</p></div>';
     dialog(head('飞行手册','FLIGHT MANUAL  /  OD — 07')+
-      '<p>拖动战场或使用 WASD、方向键控制飞船。主炮自动向射程内的敌人开火，点按敌机或按 L 切换锁定。紧急时对准空隙相移。亮起的核心是船体判定中心。</p>'+
+      '<p>点击目标栏「?」或按 H 打开当前战术。金色边角提示可用技能，顶边亮条表示持续效果，数字显示剩余冷却。拖动战场或使用 WASD、方向键控制飞船。主炮自动向射程内的敌人开火，点按敌机或按 L 切换锁定。紧急时对准空隙相移。亮起的核心是船体判定中心。</p>'+
       '<p>红橙线与红圈预告攻击，青绿标记引导任务。战后可跃迁至下一航段，自动补满护盾和能量，修复 12 点船体。每次任务独立构筑。</p>'+
-      (g?'<div class="hint"><strong>'+rules[g.rule].name+' · '+g.hint.title+'</strong>'+rules[g.rule].tip+'<br>'+AstraWeather.names[g.stage.hazard].join(' · ')+'</div>'+tags(g):'')+
+      (g?'<div class="hint"><strong>'+rules[g.rule].name+' · '+esc(g.hint.title)+'</strong>'+rules[g.rule].tip+'<br>'+AstraWeather.names[g.stage.hazard].join(' · ')+'</div>'+tags(g):'')+
       '<h3 class="subhead">识别威胁</h3><p>蓝圈精英偏转火力，紫圈精英吸取能量，带三点的精英会加射散弹。扫描可压制三种能力。首领转阶段时展开紫色联结，瞄准外侧部件，击破后集中打核心。</p>'+
-      '<h3 class="subhead">主动系统</h3><div class="grid2">'+Object.values(skills).map((v,i)=>item(Object.keys(skills)[i],v.name+' ['+v.key+'] · '+v.cost+' 能量 / '+v.cd+' 秒',v.tip,v.color)).join('')+
+      '<h3 class="subhead">主动系统</h3><div class="grid2">'+Object.values(skills).map((v,i)=>item(Object.keys(skills)[i],v.name+' ['+v.key+'] · '+v.cost+' 能量 / '+(g?+g.duration(Object.keys(skills)[i]).toFixed(2):v.cd)+' 秒',skillInfo(g,Object.keys(skills)[i]),v.color)).join('')+
       item('power','配电 [1 – 4]','均衡、巡航、火控或护盾。窄屏点右下角闪电进入飞行控制。')+'</div>'+
       '<h3 class="subhead">驾驶与界面</h3><p>辅助驾驶 T · 跃迁 Enter · 静音 M · 全屏 F · 暂停 Esc / P · 升级 1 / 2 / 3。收集绿色维修件和黄色能量包，护盾脱战 3.5 秒后自动恢复。</p>'+
+      '<h3 class="subhead">任务技法 · 每次 +160 基础分</h3><div class="grid2">'+techniques.map(([key,name,ic,tip])=>item(ic,name+(g?.maneuvers[key]?' · 已用 '+g.maneuvers[key]+' 次':''),tip,'#ffd189')).join('')+'</div>'+
       '<h3 class="subhead">强化联动</h3><p>同一任务装上指定两项即可激活，等级无需升满。每个任务可重选两次。</p><div class="grid2 mt">'+AstraCore.links.map(l=>item(l.icon,l.name+(g&&AstraCore.linked(g,l.key)?' · 已激活':''),l.parts.map(x=>upgrades[x][0]).join(' + ')+'。'+l.text,'#94efcc')).join('')+'</div>'+
       '<h3 class="subhead">强化图鉴</h3><div class="grid2">'+Object.entries(upgrades).map(([k,v])=>item(v[2],v[0]+' · 上限 '+v[3]+' 级',v[1])).join('')+'</div>'+
       actions(primary('back','返回','back')),'wide')
   }
   function pause(g){
     dialog(head('飞行暂停',code(g.mission)+'  /  '+g.mission.title+'  /  '+time(g.t),'resumeGame')+
-      '<p>'+g.hint.title+' · '+g.hint.detail+'</p>'+tags(g)+activeLinks(g)+
+      '<p>'+esc(g.hint.title)+' · '+esc(g.hint.detail)+'</p>'+tags(g)+activeLinks(g)+
       '<div class="stack mt">'+primary('resumeGame','继续飞行','launch')+
+      btn('tactics','本段战术 · '+rules[g.rule].name,'','field')+
       '<div class="grid2">'+btn('systems','飞行控制','','power')+btn('help','飞行手册','','manual')+btn('settings','系统设置','','settings')+btn('retryAsk','重开任务','','replay')+'</div>'+
       btn('home','保存并返回主界面','','home')+'</div>','narrow')
   }
@@ -293,7 +373,7 @@
   }
   function end(g,report){
     const won=g.flight==='victory',fail=esc(g.reason),m=g.mission;
-    dialog(head(won?(g.drill?'单段通过':'任务完成'):'失去信号',(g.practice?'演练':'战役')+'  /  '+code(m)+'  /  '+m.title,'')+
+    dialog(head(won?(g.drill?'单段通过':'任务完成'):'失去信号',(g.practice?'演练':m.voyage?'自由航程':'战役')+'  /  '+code(m)+'  /  '+m.title,'')+
       (won?'<div class="inline"><span class="starbig">'+stars(report.stars)+'</span><b class="warm">'+(g.practice?'演练完成':'改装点 +'+report.bonus)+'</b></div><p>'+(g.drill?'已完成第 '+(g.index+1)+' 段 · '+rules[g.rule].name:m.outro)+'</p>':
         '<p class="warm">'+fail+'</p><div class="hint">'+rules[g.rule].tip+' '+AstraWeather.names[g.stage.hazard][1]+'</div>')+
       stats(['战斗时间',time(g.t)],['击毁',g.totalKills],['得分',won?report.score:Math.round(g.score*g.mode.bonus)])+
@@ -303,5 +383,5 @@
         g.practice?btn('sim','演练中心',won?'primary':'','sim'):m.voyage?btn('voyages','自由航程',won?'primary':'','map'):won&&m.id<71?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
   }
   const confirm=(name,tip,action,label)=>dialog(head(name,'ASTRA  /  操作确认')+'<p>'+esc(tip)+'</p>'+actions(btn('back','取消'),primary(action,label,'check')),'narrow');
-  globalThis.AstraUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,map,sim,briefing,hangar,controls,settings,help,pause,upgrade,transit,end,confirm};
+  globalThis.AstraUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,map,sim,briefing,hangar,controls,settings,help,tactics,pause,upgrade,transit,end,confirm};
 })();

@@ -151,15 +151,16 @@
     const p=g.p;
     g.effect('ring',p.x,p.y,{radius:r,color:mini?'#ffc483':'#78faff'});
     g.ordnance=g.ordnance.filter(b=>distance(p,b)>r);
-    let surge=0;
+    const direct=[];
     for(const e of [...g.enemies]){
       if(distance(p,e)>r+e.r||e.hp<=0||e.invulnerable)continue;
       if(!e.fixed&&!e.boss){const d=Math.max(1,distance(p,e));e.kx=410*(e.x-p.x)/d;e.ky=410*(e.y-p.y)/d;e.stun=mini?.25:.72}
-      damage(g,e,dmg,'pulse');
-      if(g.scanLeft&&!mini){hitChain(g,e,28+16*(g.up.shatter||0));surge++}
+      if(damage(g,e,dmg,'pulse')&&g.scanLeft&&!mini)direct.push(e);
     }
-    if(surge&&linked(g,'flux')){
-      const amount=Math.min(20,surge*5);
+    // A secondary arc must not detonate another mine hit by this same pulse.
+    for(const e of direct)hitChain(g,e,28+16*(g.up.shatter||0));
+    if(direct.length&&linked(g,'flux')){
+      const amount=Math.min(20,direct.length*5);
       p.energy=Math.min(p.maxEnergy,p.energy+amount);g.notice('回流电弧 · 能量 +'+amount,1)
     }
   }
@@ -194,6 +195,7 @@
     if(key==='dash'){
       const old={x:p.x,y:p.y},length=172+35*(g.up.blink||0);
       p.x=clamp(p.x+p.dirX*length,35,1165);p.y=clamp(p.y+p.dirY*length,45,675);p.ghost=.55;
+      AstraObjectives.cross(g,old,p);
       g.effect('dash',old.x,old.y,{tx:p.x,ty:p.y,color:'#ffd69c',radius:14});
       let hit=false;
       for(const e of [...g.enemies])if(segmentDistance(e,p,old)<=e.r+25&&damage(g,e,45+30*(g.up.blink||0),'dash'))hit=true;

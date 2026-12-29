@@ -1,7 +1,7 @@
 /* ASTRA · 航段目标。只把纯数据放入 g.obj，断点恢复后通过 task 找回敌艇。 */
 (() => {
   'use strict';
-  const { distance, clamp } = AstraCore;
+  const { distance, clamp, segmentDistance } = AstraCore;
   const TAU = 2 * Math.PI, AZURE = '#6af6ff', GOLD = '#ffca78', GREEN = '#70ffd2';
   const RED = '#ff7561', VIOLET = '#e6a4ff';
   const targets = {
@@ -31,6 +31,15 @@
       if(urgent)return urgent;
     }
     return nearest(o.points,g.p);
+  }
+  // Record contact at the instant of the dash. Only currently active markers
+  // carry the flag, so a later wave cannot consume a previous dash after resume.
+  function cross(g,from,to){
+    const o=g.obj;
+    const mark=p=>{if(segmentDistance(p,from,to)<=p.r)p.crossed=true;};
+    if(o.relay)mark(o.relay);
+    else if(o.exiting)mark(o.exit);
+    else if(['convoy','rescue','salvage'].includes(g.rule))o.points.forEach(mark);
   }
 
   // Zig-zag, corkscrew and crossing paths share the same safe margins on touch and desktop.
@@ -173,7 +182,7 @@
       if(distance(g.p,o.relay)<236)o.relay.x=g.p.x>600?180:1020;
       raid(g,o.relay);
     }
-    if(o.relay&&distance(g.p,o.relay)<=o.relay.r){
+    if(o.relay&&(o.relay.crossed||distance(g.p,o.relay)<=o.relay.r)){
       const r=o.relay;
       o.assist=Math.min(o.lock,r.skip);
       o.relay=null;
@@ -310,7 +319,7 @@
   }
   function pointTick(g,dt) {
     const o=g.obj;
-    if(o.exiting)return distance(g.p,o.exit)<=o.exit.r;
+    if(o.exiting)return !!o.exit.crossed||distance(g.p,o.exit)<=o.exit.r;
     if(o.done>=o.q)return true;
     if(!o.points.length){release(g);return false;}
     if(g.rule==='survey'){
@@ -330,6 +339,7 @@
     }else{
       for(let i=o.points.length-1;i>=0;i--){
         const p=o.points[i];
+        if(p.crossed){claim(g,p);continue;}
         if(g.rule==='rescue'){
           p.x=p.originX+Math.sin(g.t*.64+p.id*2)*42;
           p.y=p.originY+Math.cos(g.t*.39+p.id)*29;
@@ -423,7 +433,7 @@
 
   // Label anchors stay in world units. A portrait camera turns clockwise, so its labels
   // are laid out in the rotated screen rectangle and then counter-rotated into the HUD.
-  function draw(ctx,g,small=false,portrait=false) {
+  function draw(ctx,g,small=false,portrait=false,screenScale=1) {
     const o=g.obj,key=g.rule;
     if(!o||o.finished||(!o.ally&&!targets[key]))return;
     const active=targets[key], t=g.t, scale=small?1.25:1;
@@ -433,7 +443,7 @@
     ctx.save();
     const tag=(x,y,text,color,offset=53)=>{
       ctx.save();
-      const font=small?26:18;
+      const font=small?clamp(Math.ceil(12/screenScale),24,42):18;
       ctx.font='600 '+font+'px "Segoe UI", "Microsoft YaHei", sans-serif';
       const w=Math.ceil(ctx.measureText(text).width)+22,h=font+11;
       const tx=clamp(portrait?720-y:x,w/2+8,width-w/2-8),sy=portrait?x:y;
@@ -443,7 +453,7 @@
           const r=p===g.p?39:p.task==='flag'?74:p.r+6;
           return Math.abs(tx-(portrait?720-p.y:p.x))<w/2+r&&Math.abs(cy-(portrait?p.x:p.y))<h/2+r;
         });
-      const ty=[sy-offset,sy+offset,sy-offset-42,sy+offset+42].find(free)??
+      const ty=[sy-offset,sy+offset,sy-offset-h,sy+offset+h].find(free)??
         clamp(sy>offset+h/2+18?sy-offset:sy+offset,h/2+8,height-h/2-8);
       boxes.push({x:tx,y:ty,w});
       ctx.translate(portrait?ty:tx,portrait?720-tx:ty);
@@ -572,5 +582,5 @@
     }
     ctx.restore();
   }
-  globalThis.AstraObjectives={init,tick,scan,target,hint,draw};
+  globalThis.AstraObjectives={init,tick,scan,cross,target,hint,draw};
 })();

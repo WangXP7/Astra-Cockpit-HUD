@@ -309,11 +309,11 @@
       const r=rec[m.id],route=r?.routes?['AA','AB','BA','BB'].filter((k,i)=>r.routes&(1<<i)).join(' / '):'';
       const kind=m.voyage?'航程':'战役';
       const head='<span><small class="index">'+kind+' '+code(m)+'</small><b>'+m.title+'</b></span>';
-      return btn('entry',head+'<span class="logscore">'+(r?stars(r.stars)+'<small>'+fmt(r.score,5)+' 分'+(route?' · '+route:'')+'</small>':'<small>未完成</small>')+'</span>',
+      return btn('entry',head+'<span class="logscore">'+(r?stars(r.stars)+'<small>'+fmt(r.score,5)+' 分</small>'+(route?'<small class="logroutes">'+route+'</small>':''):'<small>未完成</small>')+'</span>',
         r?'record':'record empty','',m.id,!r)
     }).join('');
     dialog(head('航行日志','LOGBOOK　 /　战役与自由航程')+
-      stats(['已完成',Object.keys(rec).length+' / 120'],['已获星级',starsTotal+' / 360'],['击毁',data.stats.kills])+
+      stats(['已完成',Object.keys(rec).length+' / '+missions.length],['已获星级',starsTotal+' / '+(missions.length*3)],['击毁',data.stats.kills])+
       '<div class="sectors">'+nav+'</div>'+
       strip('<b>'+sec.name+'</b>','<small>'+done.length+' / 10</small>','<span class="spacer"></span>',btn('yard','星区涂装','','ship',sector+1))+
       '<p>'+(strong?'本区最高分 · '+strong.title+'　'+rec[strong.id].score+' 分。点亮的记录可回看任务结尾。':sec.story)+'</p>'+

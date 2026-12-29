@@ -23,6 +23,8 @@
 - `node tests/layout.cjs` 以 0.4 倍帧钟检查 23 种窗口以及模拟触屏操作，不用于评估性能。
 - `node tests/flight-browser.cjs` 用 4 倍帧钟实飞首关、机库换装、窄屏日志与续飞、失败和重试，并从第二个标签页推进下一关测试旧结算页覆盖保护。可用 `ASTRA_TEST_SPEED=1` 改用正常时钟。
 - `node tests/storage-browser.cjs` 在无痕上下文中实测下载、上传、损坏、双标签冲突、失效简报、日志返回与模拟配额失败。以上五个浏览器脚本均可附加固定站点 URL。默认测试本地，不改动玩家进度。
+- `node tests/touch.cjs` 通过浏览器双点触控输入检查同时移动和施放技能，以及旋转、取消触摸、刷新后的技能记录。另有 `node tests/completion.cjs`，导入构造的满进度档案，核查 15 个窗口在三位数点数与完整分岔记录下的表现。这两个脚本均可附加固定站点 URL。
+- `node tests/music-browser.cjs` 对五首曲目逐首测量 HTTP 状态、播放进度和独立音乐总线。默认走本机 HTTP。`node tests/classic.cjs` 检查旧版四个模式、航点、跳跃、扫描、配电与诊断。默认从本地文件打开。两者均可附加固定站点 URL。
 - `node tests/performance.cjs --rate=4 --runs=2` 在 1600 × 900 的王牌演练中测量帧间隔。可选 `--baseline` 从本地标签 v2.7.0 读取旧脚本，交替测量两版。较高的模拟 CPU 降速倍率用于暴露长帧，不能等同于指定手机或显卡。
 
 场景图与配乐来源分别见 [美术](VISUALS.md)、[配乐](AUDIO.md)。自动模拟和浏览器脚本均不能证明真人留存、移动设备性能或商店上架资格。

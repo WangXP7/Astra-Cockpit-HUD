@@ -135,11 +135,11 @@
       this.p.power=key;this.notice(power[key].name+'供能 · '+power[key].split.join(' / '),1.1);this.sound('click')
     }
     lock(id){
-      const list=this.enemies.filter(e=>!e.invulnerable&&e.hp>0&&!e.escaped);
+      const list=this.enemies.filter(e=>!e.invulnerable&&!e.modules&&e.hp>0&&!e.escaped);
       const i=list.findIndex(e=>e.id===this.p.lock);
       const e=id?list.find(u=>u.id===id):list[i+1];
       this.p.lock=e&&this.p.lock!==e.id?e.id:0;
-      this.sound('lock');this.notice(this.p.lock?'已锁定 · '+AstraFoes.names[e.kind]:'自动索敌',1.2)
+      this.sound('lock');this.notice(this.p.lock?'已锁定 · '+(e.task==='module'?AstraFoes.modules[this.boss.kind][0]:AstraFoes.names[e.kind]):'自动索敌',1.2)
     }
     choose(key){
       if(this.flight!=='upgrade'||!this.offer.includes(key))return false;

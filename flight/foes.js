@@ -16,14 +16,16 @@
       size:size*(extra.elite?1.24:1),r:size*(extra.elite?.48:.38),
       gun:.9+g.random()*1.55,stun:0,rot:Math.PI,phase:1,mode:0,dashTime:0,alert:0,contact:0,
       side:g.random()<.5?-1:1,offset:g.random()*TAU,...extra};
-    if(extra.boss){e.gun=1.7;e.r=size*.39}
+    if(extra.boss){e.gun=.94;e.r=size*.39;e.y=Math.max(e.y,146);e.phaseAge=0}
+    if(extra.elite&&!extra.task)e.trait=['bastion','siphon','volley'][(g.sector.id+g.index+g.sent)%3];
     if(e.task==='runner')e.gun=2;
     if(e.task==='ordnance')e.fixed=true;
     if(g.scanLeft>0)e.gun+=.15;
     g.enemies.push(e);
     if(e.elite||e.boss){
       g.stats.firstElite??=g.t;
-      g.notice(e.boss?'首领接入 · '+g.mission.bossName:'精英接近 · '+name,2.15);g.sound('elite',x);
+      const prefix={bastion:'偏转盾',siphon:'汲能',volley:'散射'};
+      g.notice(e.boss?'首领接入 · '+g.mission.bossName:'精英 · '+(prefix[e.trait]||'')+name,2.15);g.sound('elite',x);
       g.effect('warning',x,y,{radius:e.r*2.3,color:'#ffae54'});
     }
     return e;
@@ -98,19 +100,55 @@
     const a=warn(g,e,type,e.x+Math.cos(angle)*length,e.y+Math.sin(angle)*length,width,time,dmg);
     e.alert=a.time;e.rot=angle+Math.PI/2;
   }
+  const modules={leviathan:['推进鳍','lancer'],citadel:['堡垒副炮','gunner'],oracle:['折光镜','weaver']};
+  function mount(g,e){
+    const [name,model]=modules[e.kind];
+    const count=e.phase===2?2:3;
+    e.modules=count;g.p.lock=0;
+    const rad=e.kind==='citadel'?182:154;
+    for(let i=0;i<count;i++){
+      const angle=i*Math.PI/(count-1);
+      const hp=Math.round((e.phase===2?184:213)*g.mode.health*(1+.024*g.sector.id));
+      const unit=spawn(g,model,clamp(e.x+rad*Math.cos(angle),45,1155),e.y+42,{
+        task:'module',parent:e.id,port:i,ports:count,angle,arm:rad,r:24,size:62,hp,max:hp,gun:.9+i*.45,fixed:true
+      });
+      unit.rot=aim(unit,g.p)+Math.PI/2;
+    }
+    g.notice('第 '+e.phase+' 阶段 · 击破'+name+'解除减伤',2.15);
+  }
+  function subsystem(g,e){
+    const parent=g.boss;
+    if(!parent||parent.id!==e.parent){e.hp=0;return}
+    const swing=Math.sin(parent.age*.97)*.36;
+    const a=e.angle+swing;
+    const x=clamp(parent.x+Math.cos(a)*e.arm,45,1155);
+    const y=clamp(parent.y+Math.sin(a)*126+52,43,670);
+    e.x=x;e.y=y;e.rot=aim(e,g.p)+Math.PI/2;
+    if(e.alert>0)return;
+    if(e.gun<=0){
+      const base=aim(e,g.p);
+      if(parent.kind==='citadel')aimLine(g,e,g.p,'beam',9,1.23,12);
+      else if(parent.kind==='oracle')warn(g,e,'blast',g.p.x+(e.port-1)*80,g.p.y,65,1.46,13);
+      else spray(g,e,base,3,.2,178,9,5,'#ffa871');
+      e.gun=(3.7-.14*parent.phase)/g.mode.pressure;
+    }
+  }
   function bossAct(g,e){
-    const phase=e.hp/e.max>.67?1:e.hp/e.max>.34?2:3;
+    const phase=e.hp/e.max>.670001?1:e.hp/e.max>.340001?2:3;
     if(phase>e.phase){
-      e.phase=phase;g.sound('elite',e.x);g.notice('装甲解体 · 第 '+phase+' 阶段');
+      e.phase=phase;e.phaseAge=0;g.sound('elite',e.x);
       g.effect('ring',e.x,e.y,{color:'#ffc290',radius:246});
-      g.ordnance.length=0;e.gun=1.15;
-      for(let i=0;i<phase-1;i++)spawn(g,phase===2?'scout':'lancer',i?915:280,105,{spawned:true})
+      g.ordnance.length=0;e.gun=.88;e.alert=0;
+      e.dashTime=0;e.y=clamp(e.y,70,495);
+      g.threats=g.threats.filter(a=>a.source!==e.id);
+      mount(g,e)
     }
     if(e.gun>0||e.alert>0||e.dashTime>0)return;
     const k=e.mode++%4,d=g.sector.id,step=phase;
-    e.gun=(e.cd-.42*(step-1)-.034*d)/g.mode.pressure;
+    e.gun=((e.cd-.42*(step-1)-.034*d)*.83)/g.mode.pressure;
     if(e.kind==='leviathan'){
-      if(k===0||k===3)aimLine(g,e,g.p,'rush',60,1.34,28);
+      if((k===0||k===3)&&!e.modules)aimLine(g,e,g.p,'rush',60,1.34,28);
+      else if(k===0||k===3)wave(g,e,9+step,e.age*.61,135,10,'#ff9c66');
       if(k===1)wave(g,e,10+step*3,e.age*.4,130+9*step,12);
       if(k===2)spray(g,e,aim(e,g.p),5+2*step,.16,235,13,8);
     }else if(e.kind==='citadel'){
@@ -135,6 +173,9 @@
     if(e.hp<=0||e.escaped)return;
     for(const k of ['hit','gun','alert','stun','contact'])e[k]=Math.max(0,e[k]-dt);
     e.age+=dt;
+    if(e.boss)e.phaseAge=(e.phaseAge||0)+dt;
+    if(e.task==='module'){subsystem(g,e);return}
+    if(e.trait==='siphon'&&!g.scanLeft&&distance(g.p,e)<236&&g.p.barrier<=0)g.p.energy=Math.max(0,g.p.energy-dt*7.5);
     const ally=g.obj?.ally,point=ally&&e.id%3!==1?ally:g.p;
     const a=aim(e,point),d=distance(e,point);
     const speed=e.speed*(e.elite?1.23:1)*g.mode.speed*(g.scanLeft>0&&!e.boss?.66:1);
@@ -147,7 +188,7 @@
     }else if(!e.fixed&&!e.stun&&!e.alert){
       if(e.boss){
         const homeX=600+Math.sin(e.age*(e.kind==='oracle'?.83:.5))*340;
-        const homeY=142+Math.sin(e.age*.79+e.offset)*42;
+        const homeY=188+Math.sin(e.age*.79+e.offset)*31;
         e.x+=(homeX-e.x)*dt*.76;e.y+=(homeY-e.y)*dt*1.11;e.rot=Math.PI+Math.sin(e.age)*.14
       }else{
         const safe={scout:188,lancer:301,gunner:408,splitter:154,warden:277,mine:4,carrier:365,weaver:262}[e.kind];
@@ -176,6 +217,7 @@
     if(e.stun||e.alert||e.dashTime>0||e.gun>0||e.kind==='mine'||e.task==='anchor')return;
     e.gun=(e.cd+g.random()*.66)*(e.elite?.75:1)/g.mode.pressure;
     const harm=e.elite?16:12;
+    if(e.trait==='volley'&&!g.scanLeft)spray(g,e,a,4,.39,142,9,5,'#ffb86c');
     switch(e.kind){
       case 'lancer':aimLine(g,e,point,'rush',21,1.11,21);break;
       case 'gunner':aimLine(g,e,point,'beam',11,1.24,18);break;
@@ -228,5 +270,5 @@
     g.ordnance=g.ordnance.filter(b=>b.life>0);
     if(globalThis.AstraWeather)AstraWeather.update(g,dt);
   }
-  globalThis.AstraFoes={names,spawn,waves,update,mineBlast,warn}
+  globalThis.AstraFoes={names,spawn,waves,update,mineBlast,warn,modules}
 })();

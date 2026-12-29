@@ -127,7 +127,8 @@
     for(const el of $('powers').children)el.classList.toggle('active',el.dataset.id===p.power);
     set('assistTitle',p.assist?'辅助开启':'辅助驾驶');$('assistTitle').parentElement.classList.toggle('active',p.assist);
     const foe=g.enemies.find(e=>e.id===p.lock);
-    set('radarText',foe?AstraFoes.names[foe.kind]+' · '+Math.round(AstraCore.distance(p,foe))+' m':'自动索敌 · '+g.range+' m');
+    const foeName=foe?.task==='module'&&g.boss?AstraFoes.modules[g.boss.kind][0]:AstraFoes.names[foe?.kind];
+    set('radarText',foe?foeName+' · '+Math.round(AstraCore.distance(p,foe))+' m':'自动索敌 · '+g.range+' m');
     set('contacts',fmt(g.enemies.length));set('lockTitle',foe?'切换目标':'手动锁定');
     set('taskName',h.title);set('taskTip',h.detail);setBar($('taskMeter'),h.ratio);
     for(const [k,v] of Object.entries(vitals)){
@@ -143,7 +144,7 @@
     }
     const boss=g.boss;$('boss').hidden=!boss;
     if(boss){
-      set('bossTitle',g.mission.bossName+' · '+['','Ⅰ','Ⅱ','Ⅲ'][boss.phase]+'   '+Math.ceil(boss.hp/boss.max*100)+'%');
+      set('bossTitle',g.mission.bossName+' · '+['','Ⅰ','Ⅱ','Ⅲ'][boss.phase]+'   '+Math.ceil(boss.hp/boss.max*100)+'%'+(boss.modules?'  ◇ '+boss.modules:''));
       setBar($('boss').querySelector('i'),boss.hp/boss.max)
     }
     const hint=g.mission.id===0&&g.index===0&&g.time<7.5&&!g.stats.firstMove;
@@ -225,6 +226,7 @@
       '<p>拖动战场或使用 WASD、方向键控制飞船。主炮自动向射程内的敌人开火，点按敌机或按 L 切换锁定。紧急时对准空隙相移。亮起的核心是船体判定中心。</p>'+
       '<p>红橙线与红圈预告攻击，青绿标记引导任务。战后可跃迁至下一航段，自动补满护盾和能量，修复 12 点船体。每次任务独立构筑。</p>'+
       (g?'<div class="hint"><strong>'+rules[g.rule].name+' · '+g.hint.title+'</strong>'+rules[g.rule].tip+'<br>'+AstraWeather.names[g.stage.hazard].join(' · ')+'</div>'+tags(g):'')+
+      '<h3 class="subhead">识别威胁</h3><p>蓝圈精英偏转火力，紫圈精英吸取能量，带三点的精英会加射散弹。扫描可压制三种能力。首领转阶段时展开紫色联结，瞄准外侧部件，击破后集中打核心。</p>'+
       '<h3 class="subhead">主动系统</h3><div class="grid2">'+Object.values(skills).map((v,i)=>item(Object.keys(skills)[i],v.name+' ['+v.key+'] · '+v.cost+' 能量 / '+v.cd+' 秒',v.tip,v.color)).join('')+
       item('power','配电 [1 – 4]','均衡、巡航、火控或护盾。窄屏点右下角闪电进入飞行控制。')+'</div>'+
       '<h3 class="subhead">驾驶与界面</h3><p>辅助驾驶 T · 跃迁 Enter · 静音 M · 全屏 F · 暂停 Esc / P · 升级 1 / 2 / 3。收集绿色维修件和黄色能量包，护盾脱战 3.5 秒后自动恢复。</p>'+

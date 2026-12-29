@@ -370,7 +370,8 @@
     const t=total(g), count=o.done+'/'+o.q, killed=pressure(g);
     if(key==='boss'&&g.boss){
       const b=g.boss;
-      return progress(g.mission.bossName+' · '+b.phase+'/3','首领装甲 '+Math.ceil(100*b.hp/b.max)+'%',.5+.5*(1-b.hp/b.max));
+      const tip=b.modules?'击破'+AstraFoes.modules[b.kind][0]+' × '+b.modules:'首领装甲 '+Math.ceil(100*b.hp/b.max)+'%';
+      return progress(g.mission.bossName+' · '+b.phase+'/3',tip,.5+.5*(1-b.hp/b.max));
     }
     if(o.ally){
       const a=o.ally, hp=Math.ceil(a.hp/a.max*100);

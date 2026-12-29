@@ -33,7 +33,7 @@
       if(e.hp<=0||e.escaped||e.invulnerable)continue;
       const d=distance(from,e);
       if(d>range+e.r)continue;
-      const value=d-(e.id===g.p.lock?4000:e.task==='runner'?1000+e.y:e.task?570:e.elite?90:e.dashTime?100:0);
+      const value=d-(e.task==='module'&&e.id===g.p.lock?5000:e.task==='module'?4500:e.id===g.p.lock?4000:e.task==='runner'?1000+e.y:e.task?570:e.elite?90:e.dashTime?100:0);
       if(value<weight){weight=value;best=e}
     }
     return best
@@ -83,10 +83,29 @@
     if(e.elite||e.boss)dmg*=1+(g.up.critical||0)*.32;
     if(g.scanLeft>0)dmg*=1.30+(g.up.shatter||0)*.24;
     if(!g.scanLeft&&!e.boss&&!e.task&&e.kind!=='warden'&&g.enemies.some(q=>q.kind==='warden'&&q.hp>0&&distance(e,q)<150))dmg*=.6;
+    if(e.trait==='bastion'&&!g.scanLeft&&method!=='dash')dmg*=.56;
+    if(e.boss){
+      if(e.modules>0)dmg*=.14;
+      // No invulnerable countdown. Destroying the mounted subsystems opens the next breach.
+      const floor=e.phase===1?.67:e.phase===2?.34:0;
+      const gate=e.max*(floor+(e.modules?.006:0));
+      dmg=Math.min(dmg,Math.max(0,e.hp-gate));
+      if(!dmg)return false;
+    }
     e.hp=Math.max(0,e.hp-dmg);e.hit=.12;
     if(method==='gun')g.stats.hits++;
     g.effect('hit',e.x,e.y,{amount:dmg,kind:method,color:method==='chain'?'#6de8fa':g.weapon.color});
     if(e.hp<=0){
+      if(e.task==='module'){
+        const parent=g.boss;
+        if(parent){
+          parent.modules=Math.max(0,parent.modules-1);
+          if(!parent.modules){
+            g.p.lock=parent.id;g.notice('装甲解除 · 锁定核心',1.54);g.sound('lock',parent.x);
+            g.effect('ring',parent.x,parent.y,{radius:184,color:'#82fcff'})
+          }
+        }
+      }
       g.kills++;g.totalKills++;g.combo++;g.comboClock=3.65;g.topCombo=Math.max(g.topCombo,g.combo);
       g.stats.firstKill??=g.t;
       g.xp+=e.boss?12:e.elite?4:e.spawned?.5:1;
@@ -204,6 +223,7 @@
       const old={x:b.x,y:b.y};b.x+=b.vx*dt;b.y+=b.vy*dt;
       for(const foe of g.enemies){
         if(foe.hp<=0||foe.invulnerable||foe.escaped||segmentDistance(foe,old,b)>foe.r+6)continue;
+        if(foe.boss&&foe.modules&&e?.task==='module')continue;
         b.life=0;damage(g,foe,b.dmg,b.kind==='drone'?'drone':'gun');
         if(seek){
           g.effect('ring',b.x,b.y,{radius:85,color:'#d2a4ff'});

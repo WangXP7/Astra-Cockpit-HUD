@@ -190,8 +190,29 @@
         glow(c,d.x,d.y,30,color);circle(c,d.x,d.y,12,'#102d3f',color,2);
         this.text(d.kind==='cell'?'ϟ':'+',d.x,d.y+6,color,18)
       }
+      const flagship=g.boss;
+      if(flagship?.modules){
+        const b=flagship;
+        circle(c,b.x,b.y,b.r+12,'#c764ff1c','#edafff9a',3);
+        for(const unit of g.enemies)if(unit.hp>0&&unit.task==='module'){
+          const points=[[b.x,b.y],[unit.x,unit.y]];
+          path(c,points,'#bf64f835',13);
+          path(c,points,'#e69affb3',2);
+          const t0=this.prefs().reduced?.4:(g.t*1.17)%1;
+          circle(c,b.x+(unit.x-b.x)*t0,b.y+(unit.y-b.y)*t0,5,'#facaff');
+          corners(c,unit.x,unit.y,39,'#ffb9fd',.785)
+        }
+      }
       for(const e of g.enemies){
         if(e.hp<=0||e.escaped)continue;
+        if(e.trait==='siphon'&&!g.scanLeft){
+          c.save();c.setLineDash([20,13]);circle(c,e.x,e.y,236,'#c65ce609','#fca3ff88',2);c.restore();
+          if(AstraCore.distance(e,p)<236&&p.barrier<=0)path(c,[[e.x,e.y],[p.x,p.y]],'#d67bf7db',3)
+        }
+        if(e.trait==='bastion'&&!g.scanLeft)circle(c,e.x,e.y,e.r+10,'#4da4ff17','#91cafa',2.8);
+        if(e.trait==='volley'){
+          for(let i=-1;i<=1;i++)circle(c,e.x+i*11,e.y-e.r-12,3.4,'#ffc566','#59261d',1)
+        }
         if(e.kind==='warden'&&!e.task&&!g.scanLeft){
           circle(c,e.x,e.y,150,'#fa4d6e09','#ff798740',1.4)
         }

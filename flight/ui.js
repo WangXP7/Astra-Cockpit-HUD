@@ -8,7 +8,7 @@
   const fmt=(n,d=2)=>String(Math.max(0,Math.floor(n))).padStart(d,'0');
   const time=n=>fmt(n/60)+':'+fmt(n%60);
   const esc=v=>String(v).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
-  const code=m=>fmt(m.sector+1)+' · '+fmt(m.slot+1);
+  const code=m=>fmt(m.sector+1)+' · '+(m.voyage?'V'+(m.slot-5):fmt(m.slot+1));
   const icons={
     launch:'M5 3 21 12 5 21 8 12ZM8 12H20',
     arrow:'M3 12H21M14 5l7 7-7 7',
@@ -103,13 +103,15 @@
     const slot=S.summary(false),m=missions[slot?.id??S.unlocked()];
     set('playTitle',slot?'继续航行':S.data.records[m.id]?'重温终章':m.id?'下一任务':'开始战役');
     set('path',sectors[m.sector].name+'  /  '+m.title);
-    set('playCode',code(m));set('progress',slot?'航段 '+(slot.index+1)+' / '+m.stages.length:fmt(Object.keys(S.data.records).length)+' / '+missions.length);
+    set('playCode',code(m));set('progress',slot?'航段 '+(slot.index+1)+' / '+m.stages.length:fmt(missions.filter(r=>!r.voyage&&S.data.records[r.id]).length)+' / 72');
+    const voyage=S.summary('voyage');
+    set('voyageInfo',voyage?missions[voyage.id].title+' · '+(voyage.index+1)+'/10':fmt(missions.filter(r=>r.voyage&&S.data.records[r.id]).length)+' / 48');
     set('homeGun',guns[slot?.variant??S.data.settings.variant].name);set('points',S.data.bank||'');
     set('stored',S.volatile?'临时存档 · 请导出':'本地存档');
   }
   function stage(g){
     const m=g.mission;
-    set('sector',(g.practice?'演练 · ':'')+g.sector.name);
+    set('sector',(g.practice?'演练 · ':m.voyage?'自由 · ':'')+g.sector.name);
     set('title',m.title);set('stage',(g.drill?'单段 ':'航段 ')+fmt(g.index+1)+' / '+fmt(m.stages.length));
     $('steps').innerHTML=m.stages.map((v,i)=>'<i class="'+(i<g.index?'past':i===g.index?'now':'')+'"></i>').join('');
     set('gun',g.weapon.name);set('taskID',rules[g.rule].name);
@@ -152,19 +154,25 @@
     if(!$('message').hidden)set('message',g.noticeTime>0?g.message:'拖动或 WASD 移动 · 主炮自动开火');
   }
 
-  function map(sector,practice){
-    const sec=sectors[sector],slot=S.summary(practice),open=S.unlocked();
+  function map(sector,practice,voyage=false){
+    const key=practice?true:voyage?'voyage':false;
+    const sec=sectors[sector],slot=S.summary(key),open=S.unlocked();
+    const pool=missions.filter(m=>!!m.voyage===!!voyage);
     const nav=sectors.map(s=>btn('sector','<b>'+fmt(s.id+1)+'</b>'+s.name,(s.id===sector?'active':''),'',s.id)).join('');
-    const list=missions.filter(m=>m.sector===sector).map(m=>{
-      const r=S.data.records[m.id],locked=!practice&&m.id>open;
-      return btn('select','<div class="index">'+code(m)+' '+(locked?'未开放':slot?.id===m.id?'可继续':r?stars(r.stars):rules[m.rule].name)+'</div><b>'+m.title+'</b><small>'+rules[m.rule].name+' · '+m.stages.length+' 航段</small>',!practice&&m.id===open?'active':'','',m.id,locked)
+    const list=pool.filter(m=>m.sector===sector).map(m=>{
+      const r=S.data.records[m.id],locked=!practice&&!voyage&&m.id>open;
+      const desc=voyage?m.brief:rules[m.rule].name+' · '+m.stages.length+' 航段';
+      return btn('select','<div class="index">'+code(m)+' '+(locked?'未开放':slot?.id===m.id?'可继续':r?stars(r.stars):voyage?'双分岔':rules[m.rule].name)+'</div><b>'+m.title+'</b><small>'+desc+'</small>',(!practice&&m.id===open||slot?.id===m.id)?'active':'','',m.id,locked)
     }).join('');
-    dialog(head(practice?'自由演练':'战役星图',practice?'SIMULATOR  /  无进度限制':'CAMPAIGN  /  '+Object.keys(S.data.records).length+' OF '+missions.length)+
-      '<div class="sectors">'+nav+'</div>'+strip('<b>'+sec.name+'</b>','<small>'+sec.en+'</small>','<span class="spacer"></span>',btn(practice?'map':'sim',practice?'返回战役':'全部演练','','sim'))+
-      '<p>'+sec.story+'</p><div class="mission-list mt">'+list+'</div>'+
-      (practice?'<p class="mt">演练单独存档，战果不计入战役。可从任意航段起飞。</p>':'<p class="mt">按星图顺序开辟航路。已点亮的任务可以重飞。</p>')+
-      (slot?actions(primary('resume',missions[slot.id].title+' · 继续第 '+(slot.index+1)+' 段','launch',practice?1:0)):''),
-      'wide');
+    const title=voyage?(practice?'支线演练':'自由航程'):practice?'自由演练':'战役星图';
+    const count=pool.filter(m=>S.data.records[m.id]).length;
+    const alt=practice?(voyage?'simMap':'simVoyages'):voyage?'map':'voyages';
+    dialog(head(title,practice?'SIMULATOR  /  无进度限制':(voyage?'VOYAGES':'CAMPAIGN')+'  /  '+count+' OF '+pool.length)+
+      '<div class="sectors">'+nav+'</div>'+strip('<b>'+sec.name+'</b>','<small>'+sec.en+'</small>','<span class="spacer"></span>',btn(alt,voyage?'主线':'支线','','map'),btn(practice?'map':'sim',practice?'返回战役':'全部演练','','sim'))+
+      '<p>'+(voyage?'每次飞行 10 段，每段换一个目标。第 2 和第 6 段后由你选航路。'+(practice?'演练共用一个独立存档。':'与主线分开存档，任意星区均可出发。'):sec.story)+'</p>'+
+      (slot&&!!missions[slot.id].voyage===!!voyage?actions(primary('resume',missions[slot.id].title+' · 继续第 '+(slot.index+1)+' 段','launch',key==='voyage'?key:practice?1:0)):'')+
+      '<div class="mission-list mt '+(voyage?'voyage-list':'')+'">'+list+'</div>'+
+      (voyage?'':practice?'<p class="mt">演练单独存档，战果不计入战役。可从任意航段起飞。</p>':'<p class="mt">按星图顺序开辟航路。已点亮的任务可以重飞。</p>'),'wide');
   }
   function sim(){
     const slot=S.summary(true);
@@ -176,17 +184,18 @@
       actions(btn('simMap','演练星图','','map'),btn('hangar','更换武装','','ship')),'wide')
   }
   function briefing(id,practice,index,drill=false){
-    const m=missions[id],s=sectors[m.sector],a=m.stages[index],slot=S.summary(practice);
-    const setting=S.data.settings,rule=m.rule==='boss'&&index<m.stages.length-1?'hunt':m.rule;
-    const warning=slot?'<p class="mt warm">重新出发会替换'+(practice?'演练':'战役')+'中「'+missions[slot.id].title+'」的航段存档。</p>':'';
+    const m=missions[id],s=sectors[m.sector],a=m.stages[index],slotKey=practice?true:m.voyage?'voyage':false,slot=S.summary(slotKey);
+    const setting=S.data.settings,rule=a.rule||(m.rule==='boss'&&index<m.stages.length-1?'hunt':m.rule);
+    const warning=slot?'<p class="mt warm">重新出发会替换'+(practice?'演练':m.voyage?'自由航程':'战役')+'中「'+missions[slot.id].title+'」的航段存档。</p>':'';
     const picker=practice?strip('<b>起飞航段</b>',...m.stages.map((v,i)=>btn('startAt',String(i+1),i===index?'active':'','',i)),btn('drill',drill?'单段结算':'连续航行',drill?'active':'',drill?'check':'replay')):'';
-    dialog(head(m.title,(practice?'演练':'战役')+'  /  '+s.name+'  /  '+code(m))+
+    dialog(head(m.title,(practice?'演练':m.voyage?'自由航程':'战役')+'  /  '+s.name+'  /  '+code(m))+
       '<p>'+m.brief+'</p>'+picker+
+      (m.voyage?'<p class="mt">第 2、6 段后选航路。为保留故事，支线需要手动跃迁。'+(practice&&index>1?'直接跳段时默认此前走 A 线。':'')+'</p>':'')+
       '<div class="hint"><strong>'+rules[rule].name+' · '+(drill?'仅练第 '+(index+1)+' 段':m.stages.length+' 航段')+'</strong>'+rules[rule].tip+(rule==='survey'?'<br>校准后会触发拦截，穿过中继环可跳过部分敌机。':'')+(m.boss&&(!drill||rule==='boss')?'<br>终段首领 · '+m.bossName:'')+'</div>'+
       '<p>'+icon('warning')+AstraWeather.names[a.hazard].join(' · ')+'</p>'+
       difficulties()+'<div class="inline">'+icon('ship')+'<b>'+guns[setting.variant].name+'</b><span class="spacer"></span>'+btn('hangar','机库','','settings')+'</div>'+
       (id===0&&!practice?'<p class="mt">拖动战场或按 WASD 移动，主炮会自动射击。试试先扫描，再靠近敌群释放脉冲。</p>':'')+
-      warning+actions(slot?.id===id?btn('resume','继续航段','','save',practice?1:0):btn('back','返回','','back'),primary('start',slot?'重新出发':'确认出发','launch')))
+      warning+actions(slot?.id===id?btn('resume','继续航段','','save',m.voyage&&!practice?'voyage':practice?1:0):btn('back','返回','','back'),primary('start',slot?'重新出发':'确认出发','launch')))
   }
   function hangar(){
     const s=S.data.settings;
@@ -261,8 +270,18 @@
     return names.length?'<div class="green">已联动 · '+names.join(' / ')+'</div>':''
   }
   function transit(g){
-    const next=g.mission.stages[g.index+1],rule=g.mission.boss&&g.index===g.mission.stages.length-2?'boss':g.rule;
-    dialog(head('航道已打通','JUMP READY  /  '+fmt(g.index+1)+' → '+fmt(g.index+2),'')+
+    const n=g.index+1;
+    if(g.fork){
+      dialog(head('航线分岔','DECISION  /  '+g.mission.title+' · '+fmt(n)+' / 10','')+
+        '<p>'+g.stage.question+'</p><div class="grid2 mt">'+
+        g.stage.choices.map((c,i)=>btn('decide','<div class="index">'+(i?'B':'A')+'　'+icon('arrow')+'</div><strong>'+c.name+'</strong><small>'+c.tip+'</small>','card fork','',i)).join('')+'</div>'+
+        '<p class="mt">选择会改变接下来两段的目标、敌群和环境。当前强化继续生效。</p>'+
+        actions(btn('home','保存分岔并离开','','save')))
+      return
+    }
+    const next=g.stageAt(n),rule=next.rule||(g.mission.boss&&g.index===g.mission.stages.length-2?'boss':g.rule);
+    dialog(head('航道已打通','JUMP READY  /  '+fmt(n)+' → '+fmt(n+1),'')+
+      (next.story?'<p class="tone">'+next.story+'</p>':'')+
       '<p>下一段 · '+rules[rule].name+'　'+rules[rule].tip+'</p>'+
       '<div class="hint">'+AstraWeather.names[next.hazard].join(' · ')+'</div>'+
       '<p>跃迁修复 12 点船体，回满护盾和能量。</p>'+actions(btn('home','保存离开','','save'),primary('jump','跃迁  ↵','dash')),'narrow')
@@ -281,7 +300,7 @@
       '<p>最高连击 × '+g.topCombo+'　船体 '+Math.ceil(g.p.hp)+' / '+g.p.maxHp+'　'+modes[g.difficulty].label+'</p>'+
       moves(g)+tags(g)+(won?'<p>完成任务得一星。船体保留 55% 再得一星，连击达到 8 或总受击低于 35 再得一星。</p>':'')+
       actions(btn('home','主界面','','home'),btn('retry','重试',won?'':'primary','replay'),
-        g.practice?btn('sim','演练中心',won?'primary':'','sim'):won&&missions[m.id+1]?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
+        g.practice?btn('sim','演练中心',won?'primary':'','sim'):m.voyage?btn('voyages','自由航程',won?'primary':'','map'):won&&m.id<71?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
   }
   const confirm=(name,tip,action,label)=>dialog(head(name,'ASTRA  /  操作确认')+'<p>'+esc(tip)+'</p>'+actions(btn('back','取消'),primary(action,label,'check')),'narrow');
   globalThis.AstraUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,map,sim,briefing,hangar,controls,settings,help,pause,upgrade,transit,end,confirm};

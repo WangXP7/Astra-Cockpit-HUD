@@ -332,5 +332,37 @@ p{line-height:1.69;color:#c3d9e7}
 }
 @media(max-height:519px){#panel{padding:14px;font-size:14px}.head{margin-bottom:.55em}.card>canvas{height:60px}.actions{margin-top:.8em}.actions button{min-height:40px}.grid3 .card{padding:.72em;gap:.37em}}
 .combo-hint{display:block;grid-column:1/-1;font-size:.9em;margin-top:auto;padding-top:.5em;border-top:1px dashed var(--thin);width:100%}
+#voyages{width:100%;margin-top:11px;min-height:3.1em;gap:.85em;background:linear-gradient(120deg,#2c2521ed,#111a25ec);border-color:#e395604f;font-size:clamp(16px,1.18vw,21px);letter-spacing:.08em}
+#voyages:hover{border-color:var(--warm)}
+#voyages svg,#voyages small{color:#ffd09f}
+.voyage-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fork{display:flex;flex-direction:column;align-items:start;text-align:left;gap:.6em;justify-content:flex-start;padding:1.1em}
+.fork .index{color:var(--warm)}
+@media(max-height:680px),(max-width:680px){
+  #voyages{min-height:40px;font-size:14px;padding:.55em .65em;gap:.45em;margin-top:7px}
+  .home-info{margin-top:3vh}
+  .menu-row{margin-top:7px}
+}
+@media(max-width:680px) and (min-height:510px){
+  #home main{bottom:11%}
+  #home .signal{font-size:10px}
+  #home .menu-row button{font-size:14px}
+  .voyage-list{grid-template-columns:1fr}
+  #art{background-size:auto 54%}
+}
+@media(max-height:519px){
+  #home .signal{display:none}
+  #voyages{min-height:9vh;height:9vh;font-size:13px}
+  #home main{width:min(43vw,75vh)}
+  #home h1 svg{width:88%}
+  #home h1 span{font-size:4.2vh}
+}
+@media(max-height:600px) and (max-aspect-ratio:1/1){
+  #home main{bottom:10%}
+  #home .signal{display:none}
+  #home h1 svg{width:84%}
+  #home h1 span{font-size:17px}
+  .home-info{margin-top:2.6vh}
+}
 .reduced *, .reduced *:before, .reduced *:after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

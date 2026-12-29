@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const { missions, sectors } = globalThis.AstraCampaign;
+  globalThis.AstraVoyages?.install();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const modes = {
@@ -71,7 +72,7 @@
       this.difficulty=Object.hasOwn(modes,config.difficulty)?config.difficulty:'normal';
       this.mode=modes[this.difficulty];
       this.practice=!!config.practice;this.simStart=0;this.rerolls=2;
-      this.drill=this.practice&&!!config.drill;this.maneuvers={};
+      this.drill=this.practice&&!!config.drill;this.maneuvers={};this.route={};
       this.variant=clamp(Math.trunc(config.variant)||0,0,2);
       this.tech=Object.fromEntries(Object.keys(masters).map(k=>[k,clamp(Math.trunc(config.tech?.[k])||0,0,5)]));
       this.seed=(config.seed||((id+2)*99497))>>>0;
@@ -93,8 +94,8 @@
     notice(text,duration=2.1) {this.message=text;this.noticeTime=duration;this.emit({type:'notice',text})}
     initStage(){
       const {mission:m,index}=this;
-      this.time=0;this.stage=m.stages[index];this.last=index===m.stages.length-1;
-      this.rule=m.rule==='boss'&&!this.last?'hunt':m.rule;
+      this.time=0;this.stage=this.stageAt(index);this.last=index===m.stages.length-1;
+      this.rule=this.stage.rule||(m.rule==='boss'&&!this.last?'hunt':m.rule);
       this.kills=0;this.sent=0;this.spawnClock=0;this.cleared=false;this.bossSent=false;
       this.enemies=[];this.bullets=[];this.ordnance=[];this.drops=[];this.threats=[];this.hazards=[];
       this.zoneClock=4.7;this.scanLeft=0;this.jumpClock=0;this.lockHint=0;
@@ -104,6 +105,12 @@
       for(const k in this.p.cool)this.p.cool[k]=0;
       this.flight='battle';this.combo=0;
       AstraObjectives.init(this);this.emit({type:'stage'});
+    }
+    stageAt(i){return this.mission.voyage?AstraVoyages.stage(this,i):this.mission.stages[i]}
+    get fork(){return !!this.stage.choices&&this.route[this.index]===undefined}
+    decide(side){
+      if(this.flight!=='transit'||!this.fork)return false;
+      return AstraVoyages.decide(this,this.index,side)
     }
     spawn(kind,x,y,extra={}) {return AstraFoes.spawn(this,kind,x,y,extra)}
     get range(){return (this.stage.hazard==='fog'&&this.scanLeft<=0?470:750)+(this.up.scope||0)*140}
@@ -132,7 +139,7 @@
       this.sound(this.flight==='victory'?'win':'jump');this.emit({type:this.flight});
     }
     jump(){
-      if(this.flight!=='transit')return false;
+      if(this.flight!=='transit'||this.fork)return false;
       this.flight='jump';this.jumpClock=.68;this.sound('jump');return true
     }
     pilotPower(key){
@@ -229,7 +236,9 @@
          !['enemies','bullets','ordnance','drops','threats','hazards','offer'].every(k=>Array.isArray(data[k])))return null;
       const game=new Flight({id:data.mission.id},()=>{});
       for(const k of Object.keys(game))if(k!=='emit'&&Object.hasOwn(data,k))game[k]=data[k];
-      game.mission=missions[data.mission.id];game.stage=game.mission.stages[game.index];
+      game.mission=missions[data.mission.id];game.stage=game.stageAt(game.index);
+      game.last=game.index===game.mission.stages.length-1;
+      game.rule=game.stage.rule||(game.mission.rule==='boss'&&!game.last?'hunt':game.mission.rule);
       game.sector=sectors[game.mission.sector];game.mode=modes[data.difficulty];game.emit=emit;
       return game;
     }

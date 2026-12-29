@@ -7,20 +7,21 @@
   <title>ASTRA · 归航灯链 | 飞船驾驶舱</title>
   <link rel="icon" href="assets/emblem.svg">
   <link rel="preload" as="image" href="assets/keyart.png">
-  <link rel="stylesheet" href="flight/ui.css?v=2.5.0">
-  <script src="flight/campaign.js?v=2.5.0" defer></script>
-  <script src="flight/core.js?v=2.5.0" defer></script>
-  <script src="flight/weapons.js?v=2.5.0" defer></script>
-  <script src="flight/foes.js?v=2.5.0" defer></script>
-  <script src="flight/weather.js?v=2.5.0" defer></script>
-  <script src="flight/hulls.js?v=2.5.0" defer></script>
-  <script src="flight/objectives.js?v=2.5.0" defer></script>
-  <script src="flight/audio.js?v=2.5.0" defer></script>
-  <script src="flight/sky.js?v=2.5.0" defer></script>
-  <script src="flight/render.js?v=2.5.0" defer></script>
-  <script src="flight/save.js?v=2.5.0" defer></script>
-  <script src="flight/ui.js?v=2.5.0" defer></script>
-  <script src="flight/pilot.js?v=2.5.0" defer></script>
+  <link rel="stylesheet" href="flight/ui.css?v=2.6.0">
+  <script src="flight/campaign.js?v=2.6.0" defer></script>
+  <script src="flight/voyages.js?v=2.6.0" defer></script>
+  <script src="flight/core.js?v=2.6.0" defer></script>
+  <script src="flight/weapons.js?v=2.6.0" defer></script>
+  <script src="flight/foes.js?v=2.6.0" defer></script>
+  <script src="flight/weather.js?v=2.6.0" defer></script>
+  <script src="flight/hulls.js?v=2.6.0" defer></script>
+  <script src="flight/objectives.js?v=2.6.0" defer></script>
+  <script src="flight/audio.js?v=2.6.0" defer></script>
+  <script src="flight/sky.js?v=2.6.0" defer></script>
+  <script src="flight/render.js?v=2.6.0" defer></script>
+  <script src="flight/save.js?v=2.6.0" defer></script>
+  <script src="flight/ui.js?v=2.6.0" defer></script>
+  <script src="flight/pilot.js?v=2.6.0" defer></script>
 </head>
 <body>
 <div id="app">
@@ -43,6 +44,7 @@
       <div class="home-info"><span id="path"></span><span id="progress"></span></div>
       <nav id="launch">
         <button class="primary play" data-do="play"><span data-icon="launch"></span><b id="playTitle">开始战役</b><span class="spacer"></span><small id="playCode">01 · 01</small><span data-icon="arrow"></span></button>
+        <button id="voyages" data-do="voyages"><span data-icon="map"></span><b>自由航程</b><span class="spacer"></span><small id="voyageInfo">48 条支线</small><span data-icon="arrow"></span></button>
         <div class="menu-row">
           <button data-do="map"><span data-icon="map"></span>星图</button>
           <button data-do="hangar"><span data-icon="ship"></span>机库<sup id="points"></sup></button>
@@ -53,7 +55,7 @@
     <div class="plate"><div class="cross"></div><span>OD – 07</span><b>奥德赛号</b><small id="homeGun"></small></div>
     <footer>
       <a href="./classic/index.html"><span data-icon="classic"></span>经典驾驶舱</a>
-      <i class="line"></i><span id="stored">本地存档</span><span id="version">V2.5.0</span>
+      <i class="line"></i><span id="stored">本地存档</span><span id="version">V2.6.0</span>
     </footer>
   </section>
   <section id="bridge" hidden>

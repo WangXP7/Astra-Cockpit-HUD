@@ -40,7 +40,7 @@
     const top=keep?$('panel').scrollTop:0;
     const p=pick;
     switch(route){
-      case 'map':U.map(p.sector,p.practice);break;
+      case 'map':U.map(p.sector,p.practice,p.voyage);break;
       case 'sim':U.sim();break;
       case 'brief':U.briefing(p.id,p.practice,p.index,p.drill);A.prime(p.sector);break;
       case 'hangar':U.hangar();break;
@@ -100,10 +100,10 @@
     if(phase==='victory'){
       report=S.seal(g);show('end',true)
     }else if(phase==='defeat'){
-      S.clear(g.practice);show('end',true)
+      S.clear(g.practice?true:g.mission.voyage?'voyage':false,g);show('end',true)
     }else{
       store();show(phase,true);
-      if(phase==='transit'&&settings().autoJump){
+      if(phase==='transit'&&settings().autoJump&&!g.mission.voyage){
         autoTimer=setTimeout(()=>{if(route==='transit'&&!document.hidden)act('jump')},1800)
       }
     }
@@ -114,10 +114,13 @@
     U.stage(g);resize();state();music()
   }
   function start(id,practice,index=0,difficulty=settings().difficulty,variant=settings().variant,drill=false){
-    if(!missions[id]||!missions[id].stages[index]||!practice&&(id>S.unlocked()||index!==0))return;
+    if(!missions[id]||!missions[id].stages[index]||!practice&&(!missions[id].voyage&&id>S.unlocked()||index!==0))return;
     const next=new AstraCore.Flight({id,practice,difficulty,variant,tech:S.data.tech,assist:settings().assist,drill},event);
     next.p.throttle=settings().throttle;next.p.power=settings().mode;
-    if(index){next.index=index;next.initStage()}
+    if(index){
+      if(next.mission.voyage)for(const j of [1,5])if(index>j)next.route[j]=0;
+      next.index=index;next.initStage()
+    }
     next.simStart=index;
     enter(next,index);
   }
@@ -128,7 +131,7 @@
     enter(game,game.simStart||0)
   }
   function brief(id,practice,index=0,root=false){
-    show('brief',root,{id,practice,index,sector:missions[id].sector})
+    show('brief',root,{id,practice,index,sector:missions[id].sector,voyage:!!missions[id].voyage})
   }
   function toggleFull(){
     try{
@@ -157,10 +160,12 @@
       }
       case 'home':home();break;
       case 'back':back();break;
-      case 'map':case 'simMap':{
-        const practice=type==='simMap',slot=S.summary(practice);
-        const ix=slot?.id??(practice?0:S.unlocked());
-        show('map',false,{id:ix,sector:missions[ix].sector,index:0,practice});break
+      case 'map':case 'simMap':case 'voyages':case 'simVoyages':{
+        const practice=type==='simMap'||type==='simVoyages',voyage=type==='voyages'||type==='simVoyages';
+        const slot=S.summary(practice?true:voyage?'voyage':false);
+        const ix=slot&&!!missions[slot.id].voyage===voyage?slot.id:voyage?72:practice?0:S.unlocked();
+        const sector=route==='map'?pick.sector:missions[ix].sector;
+        show('map',false,{id:ix,sector,index:0,practice,voyage});break
       }
       case 'sector':pick.sector=n;render(true);break;
       case 'select':brief(n,pick.practice);break;
@@ -172,7 +177,7 @@
       case 'startAt':pick.index=n;render(true);break;
       case 'drill':pick.drill=!pick.drill;render(true);break;
       case 'start':start(pick.id,pick.practice,pick.index,undefined,undefined,pick.drill);break;
-      case 'resume':load(!!n);break;
+      case 'resume':load(id==='voyage'?'voyage':!!n);break;
       case 'resumeGame':resumeGame();break;
       case 'next':{
         const ix=g.mission.id+1;home();brief(ix,false);break
@@ -195,6 +200,9 @@
       case 'cast':if(canFly()){g.cast(id);U.hud(g);state()}break;
       case 'choose':if(route==='upgrade'&&g.choose(id)){state();U.hud(g)}break;
       case 'reroll':if(route==='upgrade'&&g.reroll()){store();render()}break;
+      case 'decide':
+        if(route==='transit'&&g.decide(n)){store();render()}
+        break;
       case 'jump':if(route==='transit'&&g.jump())state();break;
       case 'mute':setting('mute',!settings().mute);U.toast(settings().mute?'已静音':'声音已开启');break;
       case 'fullscreen':toggleFull();break;
@@ -337,7 +345,7 @@
   }
   function snapshot(){
     return {version:$('version').textContent,screen:route||(!g?'home':g.flight),fps,portrait:display.portrait,slot:pick.practice?'sim':'flight',
-      ...(g?{id:g.mission.id,practice:g.practice,drill:g.drill,maneuvers:g.maneuvers,stage:g.index,rule:g.rule,flight:g.flight,t:g.t,health:g.p.hp,shield:g.p.shield,energy:g.p.energy,x:g.p.x,y:g.p.y,
+      ...(g?{id:g.mission.id,practice:g.practice,drill:g.drill,route:g.route,fork:g.fork,maneuvers:g.maneuvers,stage:g.index,rule:g.rule,flight:g.flight,t:g.t,health:g.p.hp,shield:g.p.shield,energy:g.p.energy,x:g.p.x,y:g.p.y,
         power:g.p.power,assist:g.p.assist,throttle:g.p.throttle,variant:g.variant,level:g.level,score:g.score,
         kills:g.totalKills,foes:g.enemies.length,ammo:g.ordnance.length,objective:g.objective,hint:g.hint,threats:g.threats.length,offer:g.offer,up:g.up,
         boss:g.boss?.kind,stats:g.stats}:{}),

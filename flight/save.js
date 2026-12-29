@@ -1,4 +1,4 @@
-/* Two independent recovery slots for campaign and simulator. */
+/* Independent recovery slots for campaign, simulator and voyages. */
 (() => {
   'use strict';
   const {clamp,masters,guns,Flight}=AstraCore;
@@ -20,7 +20,7 @@
     if(!Object.hasOwn(AstraCore.power,s.mode))s.mode='balanced';
     if(!guns[s.variant])s.variant=0;
     for(const [k,v] of Object.entries(data.records||{})){
-      if(!/^\d{1,2}$/.test(k)||!AstraCampaign.missions[k]||!v||!Number.isFinite(v.score))continue;
+      if(!/^(0|[1-9]\d{0,2})$/.test(k)||!AstraCampaign.missions[k]||!v||!Number.isFinite(v.score))continue;
       clean.records[k]={score:Math.max(0,Math.round(v.score)),stars:clamp(Math.floor(v.stars)||1,1,3),time:Math.max(0,Number(v.time)||0),weapon:clamp(Math.trunc(v.weapon)||0,0,2)}
     }
     for(const k in masters)clean.tech[k]=clamp(Math.floor(data.tech?.[k])||0,0,5);
@@ -50,7 +50,21 @@
     return blank()
   }
   let profile=safelyLoad();
-  const checkpoint=practice=>practice?'sim':'flight';
+  const slots=['flight','sim','voyage'];
+  const checkpoint=mode=>mode==='voyage'?'voyage':mode?'sim':'flight';
+  const gameSlot=game=>game.practice?'sim':game.mission.voyage?'voyage':'flight';
+  function restore(slot,key,emit=()=>{}){
+    if(!slot||slot.version!==edition)return null;
+    const d=slot.data,m=AstraCampaign.missions[d?.mission?.id];
+    if(!m||!Number.isInteger(d.mission.id)||typeof d.practice!=='boolean'||
+       gameSlot({practice:d.practice,mission:m})!==key||
+       !Number.isFinite(d.p?.y)||!Number.isFinite(d.p?.hp)||!d.obj||
+       d.drill&&!d.practice||
+       (d.flight==='transit'||d.flight==='jump')&&!m.stages[d.index+1]||
+       d.flight==='upgrade'&&(!Array.isArray(d.offer)||d.offer.length!==3||
+         d.offer.some(k=>!Object.hasOwn(AstraCore.upgrades,k))))return null;
+    return Flight.restore(d,emit);
+  }
   function save(){
     const old=read('profile');
     if(old){try{normalize(JSON.parse(old));write('backup',old)}catch{}}
@@ -70,49 +84,50 @@
     const stars=1+(game.p.hp/game.p.maxHp>=.55?1:0)+(game.topCombo>=8||game.stats.hurt<35?1:0);
     const score=Math.round(game.score*game.mode.bonus);
     const bonus=game.practice?0:(!before?2+(game.last&&game.mission.boss?2:0):0)+Math.max(0,stars-(before?.stars||0));
-    write(checkpoint(game.practice),null);
     if(!game.practice){
       profile.earned+=bonus;profile.bank+=bonus;
       profile.records[id]={stars:Math.max(before?.stars||0,stars),score:Math.max(score,before?.score||0),time:Math.min(before?.time||Infinity,game.t),weapon:game.variant};
       profile.stats.kills+=game.totalKills;profile.stats.time+=game.t;profile.stats.score+=score;profile.stats.missions++;
-      save();
-    }
+      if(save())write(gameSlot(game),null);
+    }else write('sim',null);
     return {stars,score,bonus,first:!before&&!game.practice};
   }
   function suspend(game){
     if(!game||!['battle','upgrade','transit','jump'].includes(game.flight))return false;
     const data=game.state();
     data.mission={id:data.mission.id};delete data.stage;delete data.sector;delete data.mode;
-    return write(checkpoint(game.practice),JSON.stringify({version:edition,data}))
+    return write(gameSlot(game),JSON.stringify({version:edition,data}))
   }
   function resume(practice,emit){
     try{
-      const slot=JSON.parse(read(checkpoint(practice)));
-      if(!slot||slot.version!==edition||!!slot.data.practice!==practice)return null;
-      return Flight.restore(slot.data,emit)
+      const key=checkpoint(practice);
+      return restore(JSON.parse(read(key)),key,emit)
     }catch{return null}
   }
   function summary(practice){
     const g=resume(practice,()=>{});return g?{id:g.mission.id,index:g.index,time:g.t,variant:g.variant,difficulty:g.difficulty}:null
   }
   function unlocked(){
-    let next=0;while(next<AstraCampaign.missions.length-1&&profile.records[next])next++;
+    let next=0;while(next<71&&profile.records[next])next++;
     return next;
   }
   function dump(){
-    return JSON.stringify({schema:'ASTRA-flight',version:edition,profile,slots:[false,true].map(practice=>JSON.parse(read(checkpoint(practice))||'null'))},null,2)
+    return JSON.stringify({schema:'ASTRA-flight',version:edition,profile,slots:slots.map(key=>{
+      try{const slot=JSON.parse(read(key));return restore(slot,key,()=>{})?slot:null}catch{return null}
+    })},null,2)
   }
   function importSave(text){
     const data=JSON.parse(text);
-    if(data.schema!=='ASTRA-flight'||data.version>edition)throw Error('请选择归航灯链存档');
+    if(data?.schema!=='ASTRA-flight'||!Number.isInteger(data.version)||data.version<1||data.version>edition||
+       !Array.isArray(data.slots)||![2,3].includes(data.slots.length))throw Error('请选择归航灯链存档');
     const next=normalize(data.profile);
-    const raw=[false,true].map((p,i)=>{
-      const slot=data.slots?.[i];
-      if(!slot)return null;
-      if(slot.version!==edition||!!slot.data.practice!==p||!Flight.restore(slot.data,()=>{}))throw Error('航段损坏，保留现有进度');
+    const raw=slots.map((key,i)=>{
+      const slot=data.slots[i];
+      if(slot==null)return null;
+      if(!restore(slot,key,()=>{}))throw Error('航段损坏，保留现有进度');
       return JSON.stringify(slot)
     });
-    profile=next;save();raw.forEach((r,i)=>write(checkpoint(i===1),r));
+    profile=next;save();raw.forEach((r,i)=>write(slots[i],r));
   }
   globalThis.AstraSave={save,buy,refund,seal,suspend,resume,summary,unlocked,dump,importSave,
     clear(practice){write(checkpoint(practice),null)},

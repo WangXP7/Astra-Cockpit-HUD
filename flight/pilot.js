@@ -42,7 +42,7 @@
     switch(route){
       case 'map':U.map(p.sector,p.practice);break;
       case 'sim':U.sim();break;
-      case 'brief':U.briefing(p.id,p.practice,p.index);A.prime(p.sector);break;
+      case 'brief':U.briefing(p.id,p.practice,p.index,p.drill);A.prime(p.sector);break;
       case 'hangar':U.hangar();break;
       case 'settings':U.settings(!!g);break;
       case 'systems':U.controls(g);break;
@@ -113,9 +113,9 @@
     $('home').hidden=true;$('bridge').hidden=false;U.close();display.reset();U.sync();
     U.stage(g);resize();state();music()
   }
-  function start(id,practice,index=0,difficulty=settings().difficulty,variant=settings().variant){
+  function start(id,practice,index=0,difficulty=settings().difficulty,variant=settings().variant,drill=false){
     if(!missions[id]||!missions[id].stages[index]||!practice&&(id>S.unlocked()||index!==0))return;
-    const next=new AstraCore.Flight({id,practice,difficulty,variant,tech:S.data.tech,assist:settings().assist},event);
+    const next=new AstraCore.Flight({id,practice,difficulty,variant,tech:S.data.tech,assist:settings().assist,drill},event);
     next.p.throttle=settings().throttle;next.p.power=settings().mode;
     if(index){next.index=index;next.initStage()}
     next.simStart=index;
@@ -170,13 +170,14 @@
         break
       }
       case 'startAt':pick.index=n;render(true);break;
-      case 'start':start(pick.id,pick.practice,pick.index);break;
+      case 'drill':pick.drill=!pick.drill;render(true);break;
+      case 'start':start(pick.id,pick.practice,pick.index,undefined,undefined,pick.drill);break;
       case 'resume':load(!!n);break;
       case 'resumeGame':resumeGame();break;
       case 'next':{
         const ix=g.mission.id+1;home();brief(ix,false);break
       }
-      case 'retry':start(g.mission.id,g.practice,simStart,g.difficulty,g.variant);break;
+      case 'retry':start(g.mission.id,g.practice,simStart,g.difficulty,g.variant,g.drill);break;
       case 'pause':pause();break;
       case 'sim':case 'help':case 'settings':case 'hangar':case 'retryAsk':case 'systems':
         if(canFly()){store();history=[]}
@@ -336,7 +337,7 @@
   }
   function snapshot(){
     return {version:$('version').textContent,screen:route||(!g?'home':g.flight),fps,portrait:display.portrait,slot:pick.practice?'sim':'flight',
-      ...(g?{id:g.mission.id,practice:g.practice,stage:g.index,rule:g.rule,flight:g.flight,t:g.t,health:g.p.hp,shield:g.p.shield,energy:g.p.energy,x:g.p.x,y:g.p.y,
+      ...(g?{id:g.mission.id,practice:g.practice,drill:g.drill,maneuvers:g.maneuvers,stage:g.index,rule:g.rule,flight:g.flight,t:g.t,health:g.p.hp,shield:g.p.shield,energy:g.p.energy,x:g.p.x,y:g.p.y,
         power:g.p.power,assist:g.p.assist,throttle:g.p.throttle,variant:g.variant,level:g.level,score:g.score,
         kills:g.totalKills,foes:g.enemies.length,ammo:g.ordnance.length,objective:g.objective,hint:g.hint,threats:g.threats.length,offer:g.offer,up:g.up,
         boss:g.boss?.kind,stats:g.stats}:{}),

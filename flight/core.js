@@ -71,6 +71,7 @@
       this.difficulty=Object.hasOwn(modes,config.difficulty)?config.difficulty:'normal';
       this.mode=modes[this.difficulty];
       this.practice=!!config.practice;this.simStart=0;this.rerolls=2;
+      this.drill=this.practice&&!!config.drill;this.maneuvers={};
       this.variant=clamp(Math.trunc(config.variant)||0,0,2);
       this.tech=Object.fromEntries(Object.keys(masters).map(k=>[k,clamp(Math.trunc(config.tech?.[k])||0,0,5)]));
       this.seed=(config.seed||((id+2)*99497))>>>0;
@@ -115,6 +116,10 @@
     duration(key){
       return skills[key].cd-(key==='dash'?.45*(this.up.blink||0):key==='pulse'?.5*(this.up.arc||0):0)
     }
+    maneuver(k,name){
+      this.maneuvers[k]=(this.maneuvers[k]||0)+1;
+      this.score+=160;this.notice(name+' · +160',1.2);this.sound('pickup',this.p.x)
+    }
     fail(reason){
       if(this.flight!=='battle')return;
       this.flight='defeat';this.reason=reason;
@@ -123,8 +128,8 @@
     finishStage(){
       if(this.flight!=='battle')return;
       this.stats.times.push(+this.time.toFixed(2));this.score+=800;
-      this.flight=this.last?'victory':'transit';
-      this.sound(this.last?'win':'jump');this.emit({type:this.flight});
+      this.flight=this.last||this.drill?'victory':'transit';
+      this.sound(this.flight==='victory'?'win':'jump');this.emit({type:this.flight});
     }
     jump(){
       if(this.flight!=='transit')return false;

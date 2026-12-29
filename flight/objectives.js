@@ -214,6 +214,14 @@
       g.notice('残骸入舱 · 驶入撤离环');
       g.effect('ring',o.exit.x,o.exit.y,{radius:100,color:GREEN});
     }else if(o.done<o.q)g.notice(label(g)+' · '+o.done+'/'+o.q,1.05);
+    if(g.rule==='convoy'&&(g.p.power==='cruise'||g.p.ghost>0&&g.p.cool.dash>0)){
+      g.p.cool.dash=0;g.p.energy=Math.min(g.p.maxEnergy,g.p.energy+12);
+      g.maneuver('slip','借道加速 · 相移已就绪')
+    }
+    if(g.rule==='salvage'&&g.scanLeft>0){
+      g.p.shield=Math.min(g.p.maxShield,g.p.shield+11);
+      g.maneuver('recycle','拆解补盾')
+    }
     if(!o.points.length&&o.done<o.q)release(g);
   }
   function scan(g){
@@ -311,7 +319,13 @@
     }
     if(g.rule==='capture'){
       const p=o.points[0];
-      if(distance(g.p,p)<=p.r)o.progress=Math.min(1,o.progress+dt*(g.cleared?2.2:1)/o.link);
+      if(distance(g.p,p)<=p.r){
+        const linkBoost=g.p.barrier>0?1.65:1;
+        o.progress=Math.min(1,o.progress+dt*(g.cleared?2.2:linkBoost)/o.link);
+        if(!g.cleared&&g.p.barrier>0&&!p.energized){
+          p.energized=true;g.maneuver('uplink','屏障中继 · 接管提速')
+        }
+      }
       if(o.progress>=1){claim(g,p);o.progress=0;}
     }else{
       for(let i=o.points.length-1;i>=0;i--){

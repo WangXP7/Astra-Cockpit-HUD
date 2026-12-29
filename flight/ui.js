@@ -110,7 +110,7 @@
   function stage(g){
     const m=g.mission;
     set('sector',(g.practice?'演练 · ':'')+g.sector.name);
-    set('title',m.title);set('stage','航段 '+fmt(g.index+1)+' / '+fmt(m.stages.length));
+    set('title',m.title);set('stage',(g.drill?'单段 ':'航段 ')+fmt(g.index+1)+' / '+fmt(m.stages.length));
     $('steps').innerHTML=m.stages.map((v,i)=>'<i class="'+(i<g.index?'past':i===g.index?'now':'')+'"></i>').join('');
     set('gun',g.weapon.name);set('taskID',rules[g.rule].name);
     set('hazardIndex',code(m));set('hazardTitle',AstraWeather.names[g.stage.hazard][0]);set('hazardTip',AstraWeather.names[g.stage.hazard][1]);
@@ -175,14 +175,14 @@
       '<div class="atlas mt">'+Object.entries(rules).map(([k,r],i)=>btn('rule','<b>'+icon(glyphs[i])+r.name+'</b><small>'+r.tip+'</small>','rulecard','',k)).join('')+'</div>'+
       actions(btn('simMap','演练星图','','map'),btn('hangar','更换武装','','ship')),'wide')
   }
-  function briefing(id,practice,index){
+  function briefing(id,practice,index,drill=false){
     const m=missions[id],s=sectors[m.sector],a=m.stages[index],slot=S.summary(practice);
     const setting=S.data.settings,rule=m.rule==='boss'&&index<m.stages.length-1?'hunt':m.rule;
     const warning=slot?'<p class="mt warm">重新出发会替换'+(practice?'演练':'战役')+'中「'+missions[slot.id].title+'」的航段存档。</p>':'';
-    const picker=practice?strip('<b>起飞航段</b>',...m.stages.map((v,i)=>btn('startAt',String(i+1),i===index?'active':'','',i))):'';
+    const picker=practice?strip('<b>起飞航段</b>',...m.stages.map((v,i)=>btn('startAt',String(i+1),i===index?'active':'','',i)),btn('drill',drill?'单段结算':'连续航行',drill?'active':'',drill?'check':'replay')):'';
     dialog(head(m.title,(practice?'演练':'战役')+'  /  '+s.name+'  /  '+code(m))+
       '<p>'+m.brief+'</p>'+picker+
-      '<div class="hint"><strong>'+rules[rule].name+' · '+m.stages.length+' 航段</strong>'+rules[rule].tip+(rule==='survey'?'<br>校准后会触发拦截，穿过中继环可跳过部分敌机。':'')+(m.boss?'<br>终段首领 · '+m.bossName:'')+'</div>'+
+      '<div class="hint"><strong>'+rules[rule].name+' · '+(drill?'仅练第 '+(index+1)+' 段':m.stages.length+' 航段')+'</strong>'+rules[rule].tip+(rule==='survey'?'<br>校准后会触发拦截，穿过中继环可跳过部分敌机。':'')+(m.boss&&(!drill||rule==='boss')?'<br>终段首领 · '+m.bossName:'')+'</div>'+
       '<p>'+icon('warning')+AstraWeather.names[a.hazard].join(' · ')+'</p>'+
       difficulties()+'<div class="inline">'+icon('ship')+'<b>'+guns[setting.variant].name+'</b><span class="spacer"></span>'+btn('hangar','机库','','settings')+'</div>'+
       (id===0&&!practice?'<p class="mt">拖动战场或按 WASD 移动，主炮会自动射击。试试先扫描，再靠近敌群释放脉冲。</p>':'')+
@@ -267,14 +267,19 @@
       '<div class="hint">'+AstraWeather.names[next.hazard].join(' · ')+'</div>'+
       '<p>跃迁修复 12 点船体，回满护盾和能量。</p>'+actions(btn('home','保存离开','','save'),primary('jump','跃迁  ↵','dash')),'narrow')
   }
+  function moves(g){
+    const labels={disarm:'静默拆雷',uplink:'屏障中继',supply:'支援维修',slip:'借道加速',recycle:'拆解补盾'};
+    const list=Object.entries(labels).filter(([k])=>g.maneuvers[k]).map(([k,v])=>v+' × '+g.maneuvers[k]);
+    return list.length?'<p class="green">战术加分 · '+list.join(' / ')+'</p>':''
+  }
   function end(g,report){
     const won=g.flight==='victory',fail=esc(g.reason),m=g.mission;
-    dialog(head(won?'任务完成':'失去信号',(g.practice?'演练':'战役')+'  /  '+code(m)+'  /  '+m.title,'')+
-      (won?'<div class="inline"><span class="starbig">'+stars(report.stars)+'</span><b class="warm">'+(g.practice?'演练完成':'改装点 +'+report.bonus)+'</b></div><p>'+m.outro+'</p>':
+    dialog(head(won?(g.drill?'单段通过':'任务完成'):'失去信号',(g.practice?'演练':'战役')+'  /  '+code(m)+'  /  '+m.title,'')+
+      (won?'<div class="inline"><span class="starbig">'+stars(report.stars)+'</span><b class="warm">'+(g.practice?'演练完成':'改装点 +'+report.bonus)+'</b></div><p>'+(g.drill?'已完成第 '+(g.index+1)+' 段 · '+rules[g.rule].name:m.outro)+'</p>':
         '<p class="warm">'+fail+'</p><div class="hint">'+rules[g.rule].tip+' '+AstraWeather.names[g.stage.hazard][1]+'</div>')+
       stats(['战斗时间',time(g.t)],['击毁',g.totalKills],['得分',won?report.score:Math.round(g.score*g.mode.bonus)])+
       '<p>最高连击 × '+g.topCombo+'　船体 '+Math.ceil(g.p.hp)+' / '+g.p.maxHp+'　'+modes[g.difficulty].label+'</p>'+
-      tags(g)+(won?'<p>完成任务得一星。船体保留 55% 再得一星，连击达到 8 或总受击低于 35 再得一星。</p>':'')+
+      moves(g)+tags(g)+(won?'<p>完成任务得一星。船体保留 55% 再得一星，连击达到 8 或总受击低于 35 再得一星。</p>':'')+
       actions(btn('home','主界面','','home'),btn('retry','重试',won?'':'primary','replay'),
         g.practice?btn('sim','演练中心',won?'primary':'','sim'):won&&missions[m.id+1]?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
   }

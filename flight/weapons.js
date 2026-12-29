@@ -117,7 +117,11 @@
       if(e.kind==='splitter'&&!e.spawned){
         for(const side of [-1,1])g.spawn('scout',clamp(e.x+side*29,31,1169),e.y,{spawned:true,hp:16,max:16,r:13,size:31});
       }
-      if(e.kind==='mine')AstraFoes.mineBlast(g,e);
+      if(e.kind==='mine'){
+        if(e.task==='ordnance'&&method==='pulse'&&g.scanLeft>0){
+          g.maneuver('disarm','静默拆雷');g.effect('ring',e.x,e.y,{radius:117,color:'#8affd6'})
+        }else AstraFoes.mineBlast(g,e)
+      }
       if(e.elite||g.totalKills%7===0)g.drops.push({x:e.x,y:e.y,kind:e.elite||g.totalKills%14===0?'repair':'cell',life:10});
     }else if(method==='gun'&&g.stats.hits%2)g.sound('hit',e.x);
     if(method==='gun'&&g.up.echo&&g.scanLeft>0)hitChain(g,e,amount*.45*g.up.echo);
@@ -175,7 +179,14 @@
       if(!AstraObjectives.scan(g))g.notice('扫描标记 · 伤害 +'+(30+24*(g.up.shatter||0))+'%',1.35);
     }
     if(key==='pulse')arc(g,270+(g.up.arc||0)*65,57+(g.up.arc||0)*28);
-    if(key==='shield')p.barrier=2.6+.7*(g.up.wall||0);
+    if(key==='shield'){
+      p.barrier=2.6+.7*(g.up.wall||0);
+      const ally=g.obj?.ally;
+      if(ally&&ally.hp<ally.max&&distance(ally,p)<226&&p.power==='guard'){
+        ally.hp=Math.min(ally.max,ally.hp+32);
+        g.effect('heal',ally.x,ally.y,{text:'修复',color:'#72ffd7'});g.maneuver('supply','护盾供能 · 支援维修')
+      }
+    }
     if(key==='drone'){
       p.drones=10+2*(g.up.wing||0)+.5*g.tech.wing;p.wingGun=0;
       if(g.up.relay)g.scanLeft=Math.max(4,g.scanLeft);

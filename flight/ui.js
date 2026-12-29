@@ -181,7 +181,7 @@
     const picker=practice?strip('<b>起飞航段</b>',...m.stages.map((v,i)=>btn('startAt',String(i+1),i===index?'active':'','',i))):'';
     dialog(head(m.title,(practice?'演练':'战役')+'  /  '+s.name+'  /  '+code(m))+
       '<p>'+m.brief+'</p>'+picker+
-      '<div class="hint"><strong>'+rules[rule].name+' · '+m.stages.length+' 航段</strong>'+rules[rule].tip+(m.boss?'<br>终段首领 · '+m.bossName:'')+'</div>'+
+      '<div class="hint"><strong>'+rules[rule].name+' · '+m.stages.length+' 航段</strong>'+rules[rule].tip+(rule==='survey'?'<br>校准后会触发拦截，穿过中继环可跳过部分敌机。':'')+(m.boss?'<br>终段首领 · '+m.bossName:'')+'</div>'+
       '<p>'+icon('warning')+AstraWeather.names[a.hazard].join(' · ')+'</p>'+
       difficulties()+'<div class="inline">'+icon('ship')+'<b>'+guns[setting.variant].name+'</b><span class="spacer"></span>'+btn('hangar','机库','','settings')+'</div>'+
       (id===0&&!practice?'<p class="mt">拖动战场或按 WASD 移动，主炮会自动射击。试试先扫描，再靠近敌群释放脉冲。</p>':'')+
@@ -228,22 +228,35 @@
       '<h3 class="subhead">主动系统</h3><div class="grid2">'+Object.values(skills).map((v,i)=>item(Object.keys(skills)[i],v.name+' ['+v.key+'] · '+v.cost+' 能量 / '+v.cd+' 秒',v.tip,v.color)).join('')+
       item('power','配电 [1 – 4]','均衡、巡航、火控或护盾。窄屏点右下角闪电进入飞行控制。')+'</div>'+
       '<h3 class="subhead">驾驶与界面</h3><p>辅助驾驶 T · 跃迁 Enter · 静音 M · 全屏 F · 暂停 Esc / P · 升级 1 / 2 / 3。收集绿色维修件和黄色能量包，护盾脱战 3.5 秒后自动恢复。</p>'+
+      '<h3 class="subhead">强化联动</h3><p>同一任务装上指定两项即可激活，等级无需升满。每个任务可重选两次。</p><div class="grid2 mt">'+AstraCore.links.map(l=>item(l.icon,l.name+(g&&AstraCore.linked(g,l.key)?' · 已激活':''),l.parts.map(x=>upgrades[x][0]).join(' + ')+'。'+l.text,'#94efcc')).join('')+'</div>'+
       '<h3 class="subhead">强化图鉴</h3><div class="grid2">'+Object.entries(upgrades).map(([k,v])=>item(v[2],v[0]+' · 上限 '+v[3]+' 级',v[1])).join('')+'</div>'+
       actions(primary('back','返回','back')),'wide')
   }
   function pause(g){
     dialog(head('飞行暂停',code(g.mission)+'  /  '+g.mission.title+'  /  '+time(g.t),'resumeGame')+
-      '<p>'+g.hint.title+' · '+g.hint.detail+'</p>'+tags(g)+
+      '<p>'+g.hint.title+' · '+g.hint.detail+'</p>'+tags(g)+activeLinks(g)+
       '<div class="stack mt">'+primary('resumeGame','继续飞行','launch')+
       '<div class="grid2">'+btn('systems','飞行控制','','power')+btn('help','飞行手册','','manual')+btn('settings','系统设置','','settings')+btn('retryAsk','重开任务','','replay')+'</div>'+
       btn('home','保存并返回主界面','','home')+'</div>','narrow')
+  }
+  function linkText(g,k){
+    const pair=AstraCore.links.find(l=>l.parts.includes(k));
+    if(!pair)return '';
+    const partner=pair.parts.find(x=>x!==k);
+    const have=!!g.up[partner],active=AstraCore.linked(g,pair.key);
+    return '<span class="combo-hint '+(have?'green':'muted')+'">'+(active?'已激活':have?'本次激活':'搭配 '+upgrades[partner][0])+' · '+pair.name+'</span>'+(have&&!active?'<small>'+pair.text+'</small>':'')
   }
   function upgrade(g){
     dialog(head('选择一项强化','LINK UPGRADE  /  LV. '+fmt(g.level),'')+
       '<div class="grid3">'+g.offer.map((k,i)=>{
         const [name,desc,ic,max]=upgrades[k];
-        return btn('choose','<span class="inline">'+icon(ic)+'<span class="index">'+((g.up[k]||0)+1)+' / '+max+' 级</span><span class="spacer"></span><kbd>'+(i+1)+'</kbd></span><strong>'+name+'</strong><small>'+desc+'</small>','card','',k)
-      }).join('')+'</div><p class="mt">飞行已冻结 · 所选强化持续至本次任务结束。</p>'+tags(g),'wide')
+        return btn('choose','<span class="inline">'+icon(ic)+'<span class="index">'+((g.up[k]||0)+1)+' / '+max+' 级</span><span class="spacer"></span><kbd>'+(i+1)+'</kbd></span><strong>'+name+'</strong><small>'+desc+'</small>'+linkText(g,k),'card','',k)
+      }).join('')+'</div>'+strip('<small>已暂停 · 强化持续到任务结束</small>','<span class="spacer"></span>',btn('reroll','重选 × '+g.rerolls,'','replay','',!g.rerolls))+
+      tags(g)+activeLinks(g),'wide')
+  }
+  function activeLinks(g){
+    const names=AstraCore.links.filter(l=>AstraCore.linked(g,l.key)).map(l=>l.name);
+    return names.length?'<div class="green">已联动 · '+names.join(' / ')+'</div>':''
   }
   function transit(g){
     const next=g.mission.stages[g.index+1],rule=g.mission.boss&&g.index===g.mission.stages.length-2?'boss':g.rule;

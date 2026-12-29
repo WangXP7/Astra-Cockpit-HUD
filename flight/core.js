@@ -45,6 +45,15 @@
     sail:    ['磁引擎','移速提高 12%，吸取修复和电池的范围增加 80。','power',2],
     critical:['靶心猎手','对精英和首领的伤害提高 32%。','attack',2]
   };
+  // A pair becomes a passive once both components have been installed this mission.
+  const links=[
+    {key:'breach',name:'裂解齐射',parts:['rate','scope'],icon:'attack',text:'每 5 次主炮开火，在当前目标处额外引爆 95 范围的 28 点伤害。'},
+    {key:'flux',name:'回流电弧',parts:['arc','shatter'],icon:'pulse',text:'脉冲击中被标记的敌机，每艘返还 5 能量，每次至多返还 20。'},
+    {key:'aegis',name:'折射护幕',parts:['armor','wall'],icon:'shield',text:'屏障结束时击散 230 范围的炮弹，每枚补充 6 护盾。'},
+    {key:'comet',name:'彗尾追猎',parts:['blink','ghost'],icon:'dash',text:'相移命中会清除路径两侧 55 范围内的炮弹，并使僚机冷却缩短 4 秒。'},
+    {key:'triad',name:'镜像机群',parts:['wing','relay'],icon:'drone',text:'僚机出击期间每次扫描会让每架僚机发射一枚追踪弹。'}
+  ];
+  const linked=(g,k)=>links.find(l=>l.key===k)?.parts.every(x=>g.up[x]>0);
   const masters = {
     hull:['骨架','船体上限 +8'], reactor:['反应堆','每秒回能 +0.4'], rail:['校靶','武器伤害 +3%'],
     field:['力场','护盾上限 +4'], wing:['中继','僚机持续 +0.5 秒'], lens:['透镜','扫描标记 +0.3 秒']
@@ -61,7 +70,7 @@
       this.mission=missions[id];this.sector=sectors[this.mission.sector];
       this.difficulty=Object.hasOwn(modes,config.difficulty)?config.difficulty:'normal';
       this.mode=modes[this.difficulty];
-      this.practice=!!config.practice;this.simStart=0;
+      this.practice=!!config.practice;this.simStart=0;this.rerolls=2;
       this.variant=clamp(Math.trunc(config.variant)||0,0,2);
       this.tech=Object.fromEntries(Object.keys(masters).map(k=>[k,clamp(Math.trunc(config.tech?.[k])||0,0,5)]));
       this.seed=(config.seed||((id+2)*99497))>>>0;
@@ -139,16 +148,31 @@
       if(key==='repair')p.hp=Math.min(p.maxHp,p.hp+28);
       if(key==='cell'){p.maxEnergy+=15;p.energy=p.maxEnergy}
       this.stats.picks.push(key);this.offer=[];this.flight='battle';this.notice(upgrades[key][0]+'  Lv.'+this.up[key],1.45);
+      const pair=links.find(l=>l.parts.includes(key)&&linked(this,l.key)&&this.up[key]===1);
+      if(pair){this.notice('联动上线 · '+pair.name,2.6);this.sound('level');this.effect('ring',p.x,p.y,{radius:160,color:'#ffca7d'})}
       this.sound('click');this.effect('heal',p.x,p.y,{radius:72});this.emit({type:'chosen'});return true
+    }
+    draft(exclude=[]){
+      const pool=Object.keys(upgrades).filter(k=>(this.up[k]||0)<upgrades[k][3]&&!exclude.includes(k));
+      if(pool.length<3)return false;
+      this.offer=[];
+      const first=this.level===2&&!exclude.length?['fire','arc','armor']:null;
+      const partners=links.flatMap(l=>l.parts.filter((x,i)=>!this.up[x]&&this.up[l.parts[1-i]]&&pool.includes(x)));
+      if(!first&&partners.length&&this.random()<.58){
+        const next=partners[Math.floor(this.random()*partners.length)];
+        this.offer.push(next);pool.splice(pool.indexOf(next),1);
+      }
+      while(this.offer.length<3)this.offer.push(first?first[this.offer.length]:pool.splice(Math.floor(this.random()*pool.length),1)[0]);
+      return true
+    }
+    reroll(){
+      if(this.flight!=='upgrade'||this.rerolls<=0||!this.draft(this.offer))return false;
+      this.rerolls--;this.sound('scan');return true
     }
     levelCheck(){
       if(this.xp<this.need||this.flight!=='battle')return;
       this.xp-=this.need;this.level++;this.need=Math.min(42,3+Math.floor((this.level-1)*2.7));
-      const pool=Object.keys(upgrades).filter(k=>(this.up[k]||0)<upgrades[k][3]);
-      if(pool.length<3){this.p.hp=Math.min(this.p.hp+10,this.p.maxHp);return}
-      this.offer=[];
-      const first=this.level===2?['fire','arc','armor']:null;
-      for(let n=0;n<3;n++)this.offer.push(first?first[n]:pool.splice(Math.floor(this.random()*pool.length),1)[0]);
+      if(!this.draft()){this.p.hp=Math.min(this.p.hp+10,this.p.maxHp);return}
       this.stats.firstLevel??=this.t;this.flight='upgrade';this.sound('level');this.emit({type:'upgrade'})
     }
     tick(dt,input={}){
@@ -163,7 +187,14 @@
       this.scanLeft=Math.max(0,this.scanLeft-dt);this.danger=Math.max(0,this.danger-dt);
       if((this.comboClock-=dt)<=0)this.combo=0;
       for(const k in p.cool)p.cool[k]=Math.max(0,p.cool[k]-dt);
+      const hadBarrier=p.barrier>0;
       for(const k of ['barrier','ghost','regen','hit','drones','wingGun','gun'])p[k]=Math.max(0,p[k]-dt);
+      if(hadBarrier&&!p.barrier&&linked(this,'aegis')){
+        const before=this.ordnance.length;
+        this.ordnance=this.ordnance.filter(b=>distance(p,b)>230);
+        p.shield=Math.min(p.maxShield,p.shield+6*(before-this.ordnance.length));
+        this.effect('ring',p.x,p.y,{radius:230,color:'#78ffbe'});this.sound('shield',p.x)
+      }
       p.energy=Math.min(p.maxEnergy,p.energy+dt*(6.25*(1+.3*(this.up.cell||0))+.4*this.tech.reactor)*power[p.power].charge);
       if(!p.regen)p.shield=Math.min(p.maxShield,p.shield+dt*5.4*power[p.power].regen*(1+.25*(this.up.armor||0)));
       AstraFoes.waves(this,dt);
@@ -198,5 +229,5 @@
       return game;
     }
   }
-  globalThis.AstraCore={Flight,modes,power,guns,skills,upgrades,masters,clamp,distance,segmentDistance};
+  globalThis.AstraCore={Flight,modes,power,guns,skills,upgrades,masters,clamp,distance,segmentDistance,links,linked};
 })();

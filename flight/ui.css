@@ -331,5 +331,6 @@ p{line-height:1.69;color:#c3d9e7}
   .actions .icon{display:none}
 }
 @media(max-height:519px){#panel{padding:14px;font-size:14px}.head{margin-bottom:.55em}.card>canvas{height:60px}.actions{margin-top:.8em}.actions button{min-height:40px}.grid3 .card{padding:.72em;gap:.37em}}
+.combo-hint{display:block;grid-column:1/-1;font-size:.9em;margin-top:auto;padding-top:.5em;border-top:1px dashed var(--thin);width:100%}
 .reduced *, .reduced *:before, .reduced *:after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

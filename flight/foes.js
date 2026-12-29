@@ -44,7 +44,7 @@
       return;
     }
     const first=g.mission.id===0;
-    const formation=g.stage.formation;
+    const formation=g.stage.formations?.[Math.floor(n/6)]||g.stage.formation;
     let x=600,y=45;
     const dir=n%2?1:-1,pos=n%6,edge=g.random()<.5;
     switch(formation){

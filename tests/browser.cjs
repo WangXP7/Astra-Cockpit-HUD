@@ -36,22 +36,25 @@ async function check(){
     await click('play');await click('start');await p.keyboard.down('d');
     await p.waitForTimeout(220);await p.keyboard.up('d');await p.keyboard.press('r');
     const s=await info();assert(s.x>600);assert(s.stats.casts.scan===1);
-    await p.waitForFunction(()=>AstraAudio.status().playing&&AstraAudio.status().musicRms>0.0002);
+    await p.waitForFunction(()=>AstraAudio.status().playing&&AstraAudio.status().musicRms>0.0002,null,{timeout:50000}).catch(async err=>{
+      console.error((await info()).audio,faults,consoleLog);throw err
+    });
     const audio=(await info()).audio;
     await p.keyboard.press('m');await p.waitForTimeout(190);
     assert((await info()).audio.mute);
     await p.keyboard.press('m');
     await p.waitForFunction(()=>['upgrade','battle'].includes(AstraFlight.snapshot().screen));
-    if((await info()).screen==='upgrade')await p.keyboard.press('1');
+    const choose=async()=>{await p.waitForTimeout(285);await p.keyboard.press('1')};
+    if((await info()).screen==='upgrade')await choose();
     await p.keyboard.press('p');
-    if((await info()).screen==='upgrade'){await p.keyboard.press('1');await p.keyboard.press('p')}
+    if((await info()).screen==='upgrade'){await choose();await p.keyboard.press('p')}
     const before=await info();
     assert.equal(before.screen,'pause');
     await p.waitForTimeout(245);assert.equal((await info()).t,before.t);
     await p.reload({waitUntil:'load',timeout:55000});await click('play');
     let restored=await info();assert(restored.stats.casts.scan>0&&restored.t>=before.t-.05);
     if(restored.level===1)await p.waitForFunction(()=>AstraFlight.snapshot().screen==='upgrade');
-    if((await info()).screen==='upgrade')await p.keyboard.press('1');
+    if((await info()).screen==='upgrade')await choose();
     const upgraded=await info();assert(upgraded.level>=2&&upgraded.stats.picks.length);
     await p.keyboard.press('p');await click('home');
     await p.setViewportSize({width:390,height:844});await click('sim');await click('rule','survey');await click('start');

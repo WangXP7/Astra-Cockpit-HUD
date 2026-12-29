@@ -7,7 +7,7 @@
   const keys=new Set(),dt=1/60;
   let g=null,route=null,history=[],pick={id:0,index:0,practice:false,sector:0};
   let report=null,prev='',joy=null,last=0,acc=0,hudTimer=0,checkpoint=0,uiTime=0,frames=0,fps=60;
-  let pending=null,simStart=0,stageID='',autoTimer=0,initialized=false;
+  let pending=null,simStart=0,stageID='',autoTimer=0,draftTime=0;
   const flyKey={KeyR:'scan',KeyQ:'pulse',KeyE:'shield',Space:'dash',KeyC:'drone'};
   const moves=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
   const powers=Object.keys(AstraCore.power);
@@ -62,6 +62,7 @@
   function show(next,root=false){
     clearInput();
     if(root)history=[];else if(route!==next)history.push(route);
+    if(next==='upgrade')draftTime=performance.now();
     route=next;render()
   }
   function back(){
@@ -191,6 +192,7 @@
       case 'lock':if(g&&(canFly()||route==='systems')){g.lock();if(route)resumeGame()}break;
       case 'cast':if(canFly()){g.cast(id);U.hud(g);state()}break;
       case 'choose':if(route==='upgrade'&&g.choose(id)){state();U.hud(g)}break;
+      case 'reroll':if(route==='upgrade'&&g.reroll()){store();render()}break;
       case 'jump':if(route==='transit'&&g.jump())state();break;
       case 'mute':setting('mute',!settings().mute);U.toast(settings().mute?'已静音':'声音已开启');break;
       case 'fullscreen':toggleFull();break;
@@ -287,7 +289,9 @@
     else if(k==='Enter'&&route==='brief')act('start');
     else if(k==='Enter'&&route==='pause')resumeGame();
     else if(k==='Enter'&&!g&&!route)act('play');
-    else if(route==='upgrade'&&key>=1&&key<=3)act('choose',g.offer[key-1]);
+    else if(route==='upgrade'&&key>=1&&key<=3){
+      if(performance.now()-draftTime>=260)act('choose',g.offer[key-1])
+    }
     else if(!canFly())return;
     else if(flyKey[k])act('cast',flyKey[k]);
     else if(k==='KeyT')act('assist');

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {clamp,distance,segmentDistance,skills,power}=AstraCore;
+  const {clamp,distance,segmentDistance,skills,power,linked}=AstraCore;
   function drive(g,input,dt){
     const p=g.p;let dx=input.x||0,dy=input.y||0;
     if(dx||dy)g.stats.firstMove??=g.t;
@@ -56,6 +56,10 @@
     }else{
       const a=Math.atan2(goal.y-p.y,goal.x-p.x),side=(g.stats.shots%2?1:-1)*13;
       projectile(g,{x:p.x-Math.sin(a)*side,y:p.y+Math.cos(a)*side},goal,'rail',amount);
+    }
+    if(g.stats.shots%5===0&&linked(g,'breach')){
+      g.effect('ring',goal.x,goal.y,{color:'#8deeff',radius:95});g.sound('chain',goal.x);
+      for(const e of [...g.enemies])if(distance(e,goal)<=95+e.r)damage(g,e,28,'salvo');
     }
     g.sound('shot',p.x)
   }
@@ -123,11 +127,16 @@
     const p=g.p;
     g.effect('ring',p.x,p.y,{radius:r,color:mini?'#ffc483':'#78faff'});
     g.ordnance=g.ordnance.filter(b=>distance(p,b)>r);
+    let surge=0;
     for(const e of [...g.enemies]){
       if(distance(p,e)>r+e.r||e.hp<=0||e.invulnerable)continue;
       if(!e.fixed&&!e.boss){const d=Math.max(1,distance(p,e));e.kx=410*(e.x-p.x)/d;e.ky=410*(e.y-p.y)/d;e.stun=mini?.25:.72}
       damage(g,e,dmg,'pulse');
-      if(g.scanLeft&&!mini)hitChain(g,e,28+16*(g.up.shatter||0));
+      if(g.scanLeft&&!mini){hitChain(g,e,28+16*(g.up.shatter||0));surge++}
+    }
+    if(surge&&linked(g,'flux')){
+      const amount=Math.min(20,surge*5);
+      p.energy=Math.min(p.maxEnergy,p.energy+amount);g.notice('回流电弧 · 能量 +'+amount,1)
     }
   }
   function cast(g,key){
@@ -139,6 +148,10 @@
     if(key==='scan'){
       g.scanLeft=4+1.5*(g.up.scope||0)+.3*g.tech.lens;
       g.effect('scan',p.x,p.y,{radius:1280,color:'#75e6fa'});
+      if(p.drones&&linked(g,'triad')){
+        const enemy=target(g,p,g.range+160);
+        if(enemy)for(let i=0;i<=g.up.wing;i++)projectile(g,wingPoint(g,i),enemy,'missile',16*g.boost,(i-1)*.46);
+      }
       if(!AstraObjectives.scan(g))g.notice('扫描标记 · 伤害 +'+(30+24*(g.up.shatter||0))+'%',1.35);
     }
     if(key==='pulse')arc(g,270+(g.up.arc||0)*65,57+(g.up.arc||0)*28);
@@ -154,6 +167,10 @@
       let hit=false;
       for(const e of [...g.enemies])if(segmentDistance(e,p,old)<=e.r+25&&damage(g,e,45+30*(g.up.blink||0),'dash'))hit=true;
       if(hit&&g.up.ghost){p.energy=Math.min(p.maxEnergy,p.energy+12);arc(g,145,25,true)}
+      if(hit&&linked(g,'comet')){
+        g.ordnance=g.ordnance.filter(b=>segmentDistance(b,old,p)>55+b.r);
+        p.cool.drone=Math.max(0,p.cool.drone-4);g.notice('彗尾追猎 · 僚机冷却 −4 秒',1.4)
+      }
     }
     return true;
   }
@@ -174,8 +191,9 @@
     for(const b of g.bullets){
       b.life-=dt;
       const seek=b.kind==='missile',e=g.enemies.find(x=>x.id===b.goal&&x.hp>0&&!x.invulnerable);
-      if(e||seek){
-        const s=e||target(g,b,615);
+      if(e||seek||b.kind==='rail'){
+        // The second rail re-acquires at short range when its lead destroys the original target.
+        const s=e||target(g,b,seek?615:330);
         if(s){
           const d=Math.max(.1,distance(s,b)),force=seek?9:16,velocity=seek?620:1110;
           b.vx+=((s.x-b.x)/d*velocity-b.vx)*Math.min(1,force*dt);

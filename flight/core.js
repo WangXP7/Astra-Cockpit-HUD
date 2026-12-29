@@ -229,19 +229,117 @@
       const {emit,...plain}=this;
       return JSON.parse(JSON.stringify(plain));
     }
-    static restore(data,emit){
-      if(!data||!missions[data.mission?.id]||!Number.isInteger(data.index)||!missions[data.mission.id].stages[data.index]||
-         !['battle','transit','upgrade','jump'].includes(data.flight)||!Object.hasOwn(modes,data.difficulty)||
-         !Object.hasOwn(power,data.p?.power)||!guns[data.variant]||!Number.isFinite(data.p?.x)||!data.p?.cool||!data.stats||
-         !['enemies','bullets','ordnance','drops','threats','hazards','offer'].every(k=>Array.isArray(data[k])))return null;
-      const game=new Flight({id:data.mission.id},()=>{});
-      for(const k of Object.keys(game))if(k!=='emit'&&Object.hasOwn(data,k))game[k]=data[k];
-      game.mission=missions[data.mission.id];game.stage=game.stageAt(game.index);
-      game.last=game.index===game.mission.stages.length-1;
-      game.rule=game.stage.rule||(game.mission.rule==='boss'&&!game.last?'hunt':game.mission.rule);
-      game.sector=sectors[game.mission.sector];game.mode=modes[data.difficulty];game.emit=emit;
-      return game;
+    static restore(d,emit=()=>{}){
+      // Never trust a serialized mission's text, rules, enemy arrays or unlocks.
+      // The local catalogue owns those values. Validate only mutable simulation data.
+      try{
+        if(!isObject(d)||!natural(d.mission?.id)||!missions[d.mission.id]||
+          !natural(d.index)||!missions[d.mission.id].stages[d.index]||
+          !['battle','transit','upgrade','jump'].includes(d.flight)||!has(modes,d.difficulty)||
+          !natural(d.variant,guns.length-1)||typeof d.practice!=='boolean'||typeof emit!=='function')return null;
+        if(!['p','obj','stats','tech','up'].every(k=>isObject(d[k]))||
+          !['enemies','bullets','ordnance','drops','threats','hazards','offer'].every(k=>Array.isArray(d[k]))||
+          !fields(d,'t time sent xp level score need seed serial'))return null;
+        const game=new Flight({id:d.mission.id});
+        for(const k of Object.keys(game)){
+          if(!['mission','stage','rule','last','sector','mode','emit'].includes(k)&&Object.hasOwn(d,k))game[k]=d[k];
+        }
+        if(!validHeader(game))return null;
+        game.mode=modes[game.difficulty];game.stage=game.stageAt(game.index);
+        game.last=game.index===game.mission.stages.length-1;
+        game.rule=game.stage.rule||(game.mission.rule==='boss'&&!game.last?'hunt':game.mission.rule);
+        if(!validBody(game)||!validSpace(game)||!validTarget(game))return null;
+        game.emit=emit;
+        return game;
+      }catch{return null}
     }
+  }
+
+  const isObject=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+  const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
+  const real=x=>Number.isFinite(x)&&Math.abs(x)<1e11;
+  const natural=(x,max=1e10)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
+  const list=(a,n,fn)=>Array.isArray(a)&&a.length<=n&&a.every(fn);
+  const fields=(o,keys,fn=real)=>isObject(o)&&keys.split(' ').every(k=>fn(o[k]));
+  const counts=(o,valid)=>isObject(o)&&Object.entries(o).every(([k,v])=>valid(k,v));
+  const text=x=>typeof x==='string'&&x.length<256;
+  const flat=o=>isObject(o)&&Object.entries(o).every(([k,v])=>!['constructor','__proto__','prototype'].includes(k)&&
+    (real(v)||text(v)||v===null||typeof v==='boolean'));
+  const xy=o=>flat(o)&&fields(o,'x y');
+  const radius=o=>xy(o)&&real(o.r)&&o.r>0&&o.r<=1600;
+  function validHeader(g){
+    const i=g.index,between=g.flight==='transit'||g.flight==='jump';
+    if(typeof g.drill!=='boolean'||g.drill&&!g.practice||!natural(g.simStart,i)||
+       !g.practice&&g.simStart!==0||between&&(g.drill||!g.mission.stages[i+1])||
+       !natural(g.rerolls,2)||!isObject(g.route))return false;
+    const pastChoice=n=>n<i||n===i&&g.flight==='jump';
+    if(!counts(g.route,(key,side)=>g.mission.voyage&&['1','5'].includes(key)&&natural(side,1)&&
+      (+key<i||+key===i&&between)))return false;
+    if(g.mission.voyage&&[1,5].some(n=>pastChoice(n)&&!Object.hasOwn(g.route,n)))return false;
+    return fields(g,'t time xp score comboClock spawnClock zoneClock scanLeft lockHint jumpClock noticeTime danger')&&
+      fields(g,'serial index level need totalKills kills combo topCombo sent',x=>natural(x))&&natural(g.seed,0xffffffff)&&
+      g.t>=0&&g.time>=0&&g.level>0&&g.need>0&&g.score>=0&&g.xp>=0&&
+      (g.flight!=='jump'||g.jumpClock>=0&&g.jumpClock<=1)&&text(g.message)&&text(g.reason)&&
+      typeof g.cleared==='boolean'&&typeof g.bossSent==='boolean'
+  }
+  function validBody(g){
+    const p=g.p,s=g.stats;
+    if(!fields(p,'x y vx vy r hp shield energy maxHp maxShield maxEnergy throttle gun barrier ghost regen hit drones wingGun lock dirX dirY')||
+       !has(power,p.power)||typeof p.assist!=='boolean'||!natural(p.lock)||p.x<0||p.x>1200||p.y<0||p.y>720||
+       p.throttle<0||p.throttle>100||p.r<=0||p.hp<=0||p.hp>p.maxHp||p.shield<0||p.shield>p.maxShield||
+       p.energy<0||p.energy>p.maxEnergy||Math.min(p.maxEnergy,p.maxShield)<=0||
+       !counts(p.cool,(k,n)=>has(skills,k)&&real(n)&&n>=0&&n<=60)||!Object.keys(skills).every(k=>Object.hasOwn(p.cool,k)))return false;
+    if(!counts(g.tech,(k,n)=>has(masters,k)&&natural(n,5))||
+      !counts(g.up,(k,n)=>has(upgrades,k)&&natural(n,upgrades[k][3]))||
+      !counts(g.maneuvers,(k,n)=>['disarm','uplink','supply','slip','recycle'].includes(k)&&natural(n)))return false;
+    // Very old exports may only list purchased upgrades.
+    for(const k in masters)if(!Object.hasOwn(g.tech,k))g.tech[k]=0;
+    if(!list(g.offer,3,k=>has(upgrades,k)&&(g.up[k]||0)<upgrades[k][3])||
+      g.offer.length!==(g.flight==='upgrade'?3:0)||new Set(g.offer).size!==g.offer.length)return false;
+    return fields(s,'shots hits hurt peak closeCalls',x=>real(x)&&x>=0)&&
+      fields(s,'firstMove firstKill firstLevel firstThreat firstElite',x=>x===null||real(x)&&x>=0)&&
+      list(s.picks,96,k=>has(upgrades,k))&&counts(s.casts,(k,n)=>has(skills,k)&&natural(n))&&
+      list(s.times,16,t=>real(t)&&t>=0)&&g.sent<=g.stage.enemies.length
+  }
+  function validSpace(g){
+    const foes=new Set();
+    if(!list(g.enemies,96,e=>{
+      if(!radius(e)||!has(AstraFoes.names,e.kind)||!natural(e.id,g.serial)||foes.has(e.id)||!e.id||
+        !fields(e,'sx sy kx ky hp max age hit cd speed size gun stun rot phase mode dashTime alert contact side offset')||
+        e.hp<0||e.max<=0||e.hp>e.max||!natural(e.phase,3)||e.phase<1||e.dashTime>0&&!fields(e,'dx dy')||
+        e.trait&&!['bastion','siphon','volley'].includes(e.trait)||
+        e.task&&!['ordnance','runner','flag','anchor','module'].includes(e.task))return false;
+      if(e.boss&&(!has(AstraFoes.modules,e.kind)||e.kind!==g.mission.boss||g.rule!=='boss')||
+        e.task==='module'&&!fields(e,'parent port ports angle arm'))return false;
+      foes.add(e.id);return true
+    }))return false;
+    const boss=g.boss,modules=g.enemies.filter(e=>e.task==='module'&&e.hp>0);
+    if(modules.length!==(boss?.modules??0)||modules.some(e=>e.parent!==boss?.id)||
+       g.enemies.filter(e=>e.boss).length>1)return false;
+    return list(g.bullets,512,b=>xy(b)&&fields(b,'vx vy goal dmg life')&&['rail','missile','drone'].includes(b.kind))&&
+      list(g.ordnance,256,b=>radius(b)&&fields(b,'vx vy amount life')&&text(b.source)&&text(b.color))&&
+      list(g.drops,128,b=>xy(b)&&real(b.life)&&['cell','repair'].includes(b.kind))&&
+      list(g.hazards,48,b=>radius(b)&&(b.type==='rock'&&fields(b,'vx vy spin life')||b.type==='well'&&real(b.nextHit??0)))&&
+      list(g.threats,128,a=>xy(a)&&fields(a,'tx ty width amount time max')&&a.max>0&&a.width>0&&
+        ['blast','rush','beam','burst'].includes(a.type)&&(a.source==null||natural(a.source)))
+  }
+  function validTarget(g){
+    const o=g.obj,k=g.rule;
+    if(!fields(o,'q done opened lock progress link assist raids missed')||!natural(o.q,100)||o.q!==g.stage.quota||
+      !natural(o.opened,o.q)||!natural(o.lock)||!natural(o.missed)||!natural(o.raids)||
+      (k==='escort'?(o.done<0||o.done>1):!natural(o.done,o.q))||o.progress<0||o.progress>1||
+      typeof o.finished!=='boolean'||!list(o.path,100,xy)||!list(o.points,100,p=>radius(p)&&natural(p.id,o.q-1)&&
+        (k!=='rescue'||fields(p,'originX originY air initial')))||!list(o.groups,100,n=>natural(n,o.q))||
+      o.relay!=null&&(!radius(o.relay)||!natural(o.relay.skip))||
+      o.exit!=null&&!radius(o.exit)||o.exiting&&!o.exit)return false;
+    if(['escort','defense'].includes(k))return radius(o.ally)&&fields(o.ally,'hp max')&&o.ally.hp>0&&o.ally.hp<=o.ally.max&&
+      o.ally.kind===(k==='escort'?'freighter':'station')&&[-1,1].includes(o.origin);
+    if(o.ally)return false;
+    if(k==='hunt'||k==='boss')return true;
+    if(o.opened<o.done||!o.opened)return false;
+    if(['survey','capture','rescue','salvage','convoy'].includes(k)&&o.points.length!==o.opened-o.done)return false;
+    if(k==='intercept'&&(!natural(o.limit)||!o.limit)||k==='salvage'&&!o.exit||k==='capture'&&o.link<=0)return false;
+    return o.path.length===o.q&&o.groups.at(-1)===o.q&&o.groups.every((v,i)=>v>(o.groups[i-1]||0))
   }
   globalThis.AstraCore={Flight,modes,power,guns,skills,upgrades,masters,clamp,distance,segmentDistance,links,linked};
 })();

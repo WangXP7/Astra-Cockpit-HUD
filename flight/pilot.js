@@ -7,7 +7,7 @@
   const keys=new Set(),dt=1/60;
   let g=null,route=null,history=[],pick={id:0,index:0,practice:false,sector:0};
   let report=null,prev='',joy=null,last=0,acc=0,hudTimer=0,checkpoint=0,uiTime=0,frames=0,fps=60;
-  let pending=null,simStart=0,stageID='',autoTimer=0,draftTime=0;
+  let pending=null,simStart=0,stageID='',autoTimer=0,draftTime=0,smooth=0,warning='';
   const flyKey={KeyR:'scan',KeyQ:'pulse',KeyE:'shield',Space:'dash',KeyC:'drone'};
   const moves=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
   const powers=Object.keys(AstraCore.power);
@@ -25,6 +25,7 @@
     el.style.setProperty('--margin',Math.floor(margin)+'px');
     v.style.width=wide+'px';
     v.style.height=Math.round(Math.min(h,w/ratio))+'px';
+    if(settings().density!=='auto')display.slow=settings().density==='low';
     display.resize();display.draw(g,0)
   }
   function event(e){
@@ -33,7 +34,21 @@
   }
   function store(){
     if(!g||g.flight==='victory'||g.flight==='defeat')return;
-    S.suspend(g);checkpoint=g.t;
+    S.suspend(g);checkpoint=g.t;storageNote();
+  }
+  function storageNote(){
+    if(S.warning&&S.warning!==warning)U.toast(S.warning);
+    warning=S.warning
+  }
+  function refresh(){
+    if(S.refresh()){
+      A.set(settings());U.sync();
+      if(!g&&!pending)render(true);
+      else if(g&&S.outdated(g)&&!['defeat','victory'].includes(g.flight)){
+        clearTimeout(autoTimer);show('conflict',true)
+      }
+    }
+    storageNote()
   }
   function music(){
     const scene=!g?'hangar':['victory','defeat'].includes(g.flight)?g.flight:g.bossSent?'boss':'flight';
@@ -54,11 +69,12 @@
       case 'help':U.help(g);break;
       case 'tactics':U.tactics(g);break;
       case 'pause':U.pause(g);break;
+      case 'conflict':U.dialog('<div class="caption">飞行暂停</div><h2>航段已在其他页面更新</h2><p class="mt">为保护较新的进度，这一页已停止自动保存。回到主界面可从最新存档继续。</p><div class="actions"><button class="primary" data-do="home">回到主界面</button></div>','narrow');break;
       case 'upgrade':U.upgrade(g);break;
       case 'transit':U.transit(g);break;
       case 'end':U.end(g,report);break;
-      case 'retryAsk':U.confirm('重新出发','会丢弃本次任务的航段和局内强化。保留所有战役记录与常驻改装。','retry','重开任务');break;
-      case 'importAsk':U.confirm('导入存档','这会替换当前设备的战役、演练和设置。导入失败时保留原数据。','importOK','导入');break;
+      case 'retryAsk':U.confirm('重新出发','重开会丢弃本次任务的航段和局内强化。保留任务记录与常驻改装。','retry','重开任务');break;
+      case 'importAsk':U.confirm('导入存档','这会替换本浏览器的战役、自由航程、演练、改装与设置。导入失败时保留原数据。','importOK','导入');break;
       case 'refundAsk':U.confirm('重置改装','已用点数将全部返还，可重新分配。当前航段不变。','refundOK','返还');break;
       default:if(g){U.close();U.sync();U.hud(g)}else U.home()
     }
@@ -67,7 +83,7 @@
       const node=[...$('panel').querySelectorAll('button:enabled')].find(b=>b.dataset.do===focus.do&&b.dataset.id===focus.id);
       node?.focus({preventScroll:true})
     }
-    music()
+    music();storageNote()
   }
   function show(next,root=false,selection){
     clearInput();
@@ -78,7 +94,7 @@
   }
   function back(){
     if(!route){if(g)pause();return}
-    if(['upgrade','transit','end'].includes(route))return;
+    if(['upgrade','transit','end','conflict'].includes(route))return;
     const step=history.pop();route=step?.route||null;if(step)pick=step.pick;
     if(!route&&g&&!['battle','jump'].includes(g.flight)){prev='';state();return}
     clearInput();render()
@@ -92,6 +108,7 @@
   }
   function resumeGame(){
     if(!g||!['battle','jump'].includes(g.flight))return;
+    if(S.outdated(g)){show('conflict',true);return}
     show(null,true);last=0;
   }
   function state(){
@@ -121,7 +138,8 @@
   function enter(game,start=0){
     g=game;report=null;simStart=start;route=null;history=[];prev='';stageID='';last=acc=0;uiTime=0;clearInput();
     $('home').hidden=true;$('bridge').hidden=false;U.close();display.reset();U.sync();
-    U.stage(g);resize();state();music()
+    if(g.flight!=='battle'){U.stage(g);resize()}
+    state();music()
   }
   function start(id,practice,index=0,difficulty=settings().difficulty,variant=settings().variant,drill=false){
     if(!missions[id]||!missions[id].stages[index]||!practice&&(!missions[id].voyage&&id>S.unlocked()||index!==0))return;
@@ -153,7 +171,7 @@
   }
   function setting(k,v){
     if(!Object.hasOwn(settings(),k))return;
-    settings()[k]=v;S.save();A.set(settings());U.sync();
+    settings()[k]=v;S.save();A.set(settings());U.sync();storageNote();
     if(g){
       if(k==='throttle'||k==='assist')g.p[k]=v;
       if(k==='density')resize();
@@ -217,7 +235,7 @@
       case 'mute':setting('mute',!settings().mute);U.toast(settings().mute?'已静音':'声音已开启');break;
       case 'fullscreen':toggleFull();break;
       case 'export':{
-        const a=document.createElement('a');
+        store();const a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([S.dump()],{type:'application/json'}));
         a.download='ASTRA-flight-'+new Date().toISOString().slice(0,10)+'.json';a.click();
         setTimeout(()=>URL.revokeObjectURL(a.href),1500);break
@@ -225,7 +243,7 @@
       case 'import':$('file').value='';$('file').click();break;
       case 'importOK':
         try{S.importSave(pending);pending=null;A.set(settings());home();U.toast('存档已导入')}
-        catch{back();U.toast('导入失败，请检查存档格式和版本')}
+        catch{pending=null;back();U.toast(S.volatile&&S.warning?S.warning:'导入失败，原存档已保留。请检查文件与版本。')}
         break;
     }
   }
@@ -323,10 +341,13 @@
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
   function suspend(){
-    clearInput();store();pause();last=0;clearTimeout(autoTimer)
+    clearInput();if(canFly())pause();else if(g&&!['pause','tactics','help','systems','settings','retryAsk','end'].includes(route))store();last=0;clearTimeout(autoTimer)
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else last=0});
   window.addEventListener('pagehide',suspend);
+  window.addEventListener('pageshow',refresh);
+  window.addEventListener('focus',refresh);
+  window.addEventListener('storage',e=>{if(e.key==='astra.beacon.state'||e.key===null)refresh()});
   window.addEventListener('blur',suspend);
   window.addEventListener('resize',()=>{clearInput();resize()});
   const observer=new ResizeObserver(()=>resize());observer.observe($('field'));
@@ -341,21 +362,27 @@
       }
       display.draw(g,elapsed,now>hudTimer);
       if(now>=hudTimer){
-        U.hud(g);music();hudTimer=now+62
+        U.hud(g);music();hudTimer=now+(display.slow?97:62)
       }
       if(g.t-checkpoint>=4)store();
       if(!uiTime){uiTime=now;frames=0}
       frames++;
       if(now-uiTime>1400){
         fps=Math.round(1000*frames/(now-uiTime));uiTime=now;frames=0;
-        if(settings().density==='auto')display.slow=fps<40;
-        else display.slow=settings().density==='low'
+        if(settings().density==='auto'){
+          const before=display.slow;
+          // Separate thresholds and three good samples prevent constant quality switches.
+          if(fps<39){display.slow=true;smooth=0}
+          else if(fps>53){if(++smooth>=3)display.slow=false}
+          else smooth=0;
+          if(display.slow!==before)resize()
+        }else smooth=0
       }
     }else uiTime=0;
     requestAnimationFrame(frame)
   }
   function snapshot(){
-    return {version:$('version').textContent,screen:route||(!g?'home':g.flight),fps,portrait:display.portrait,slot:g?(g.practice?'sim':g.mission.voyage?'voyage':'flight'):pick.practice?'sim':pick.voyage?'voyage':'flight',
+    return {version:$('version').textContent,screen:route||(!g?'home':g.flight),fps,slow:display.slow,portrait:display.portrait,slot:g?(g.practice?'sim':g.mission.voyage?'voyage':'flight'):pick.practice?'sim':pick.voyage?'voyage':'flight',
       ...(g?{id:g.mission.id,practice:g.practice,drill:g.drill,route:g.route,fork:g.fork,maneuvers:g.maneuvers,stage:g.index,rule:g.rule,flight:g.flight,t:g.t,health:g.p.hp,shield:g.p.shield,energy:g.p.energy,x:g.p.x,y:g.p.y,
         power:g.p.power,assist:g.p.assist,throttle:g.p.throttle,variant:g.variant,level:g.level,score:g.score,
         kills:g.totalKills,foes:g.enemies.length,ammo:g.ordnance.length,objective:g.objective,hint:g.hint,threats:g.threats.length,offer:g.offer,up:g.up,

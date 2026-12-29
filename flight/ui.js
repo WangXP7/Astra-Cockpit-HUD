@@ -168,7 +168,8 @@
     const voyage=S.summary('voyage');
     set('voyageInfo',voyage?missions[voyage.id].title+' · '+(voyage.index+1)+'/10':fmt(missions.filter(r=>r.voyage&&S.data.records[r.id]).length)+' / 48');
     set('homeGun',guns[slot?.variant??S.data.settings.variant].name);set('points',S.data.bank||'');
-    set('stored',S.volatile?'临时存档 · 请导出':'本地存档');
+    set('stored',S.volatile?'临时 · 请导出':S.warning?'存档提示':'本地存档');
+    $('stored').title=S.warning||'进度自动保存在此浏览器';
   }
   function stage(g){
     const m=g.mission;
@@ -303,8 +304,8 @@
       strip('<b>画质</b>',choices('density',{auto:'自动',low:'节能',high:'高清'},s.density))+
       (inFlight?'':difficulties()+range('throttle','默认推力')+
         '<p>探索适合熟悉航线，王牌的来袭更快、更密。难度仅对新出发的任务生效。</p>')+
-      (!inFlight?actions(btn('export','导出存档','','save'),btn('import','导入存档','','classic')):'')+
-      '<p class="mt">'+(S.volatile?'浏览器未允许持久存储，请在离开前导出存档。':'进度保存在此浏览器。')+' 辅助驾驶会接近目标，必要时请手动规避、释放技能。</p>'+
+      (inFlight?actions(btn('export','导出存档','','save')):actions(btn('export','导出存档','','save'),btn('import','导入存档','','classic')))+
+      '<p class="mt">'+(S.warning?'<span class="warm">'+esc(S.warning)+'</span>':'进度保存在此浏览器。')+' 辅助驾驶会接近目标，必要时请手动规避、释放技能。</p>'+
       actions(primary('back','完成','check')))
   }
   function help(g){
@@ -324,11 +325,11 @@
   }
   function pause(g){
     dialog(head('飞行暂停',code(g.mission)+'  /  '+g.mission.title+'  /  '+time(g.t),'resumeGame')+
-      '<p>'+esc(g.hint.title)+' · '+esc(g.hint.detail)+'</p>'+tags(g)+activeLinks(g)+
+      '<p>'+esc(g.hint.title)+' · '+esc(g.hint.detail)+'</p>'+(S.warning?'<p class="warm">'+esc(S.warning)+'</p>':'')+tags(g)+activeLinks(g)+
       '<div class="stack mt">'+primary('resumeGame','继续飞行','launch')+
       btn('tactics','本段战术 · '+rules[g.rule].name,'','field')+
       '<div class="grid2">'+btn('systems','飞行控制','','power')+btn('help','飞行手册','','manual')+btn('settings','系统设置','','settings')+btn('retryAsk','重开任务','','replay')+'</div>'+
-      btn('home','保存并返回主界面','','home')+'</div>','narrow')
+      (S.volatile?btn('export','立即导出存档','','save'):'')+btn('home',S.volatile?'返回主界面 · 临时保存':'保存并返回主界面','','home')+'</div>','narrow')
   }
   function linkText(g,k){
     const pair=AstraCore.links.find(l=>l.parts.includes(k));
@@ -378,7 +379,7 @@
         '<p class="warm">'+fail+'</p><div class="hint">'+rules[g.rule].tip+' '+AstraWeather.names[g.stage.hazard][1]+'</div>')+
       stats(['战斗时间',time(g.t)],['击毁',g.totalKills],['得分',won?report.score:Math.round(g.score*g.mode.bonus)])+
       '<p>最高连击 × '+g.topCombo+'　船体 '+Math.ceil(g.p.hp)+' / '+g.p.maxHp+'　'+modes[g.difficulty].label+'</p>'+
-      moves(g)+tags(g)+(won?'<p>完成任务得一星。船体保留 55% 再得一星，连击达到 8 或总受击低于 35 再得一星。</p>':'')+
+      (S.warning?'<p class="warm">'+esc(S.warning)+'</p>':'')+moves(g)+tags(g)+(won?'<p>完成任务得一星。船体保留 55% 再得一星，连击达到 8 或总受击低于 35 再得一星。</p>':'')+
       actions(btn('home','主界面','','home'),btn('retry','重试',won?'':'primary','replay'),
         g.practice?btn('sim','演练中心',won?'primary':'','sim'):m.voyage?btn('voyages','自由航程',won?'primary':'','map'):won&&m.id<71?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
   }

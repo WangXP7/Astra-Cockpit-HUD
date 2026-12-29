@@ -1,0 +1,342 @@
+/* ASTRA flight deck – fixed simulation timestep, modal routing and controls. */
+(() => {
+  'use strict';
+  const U=AstraUI,S=AstraSave,A=AstraAudio,{$}=U,{missions,rules}=AstraCampaign;
+  const display=new AstraDisplay($('view'),$('radar'),()=>S.data.settings);
+  const settings=()=>S.data.settings,canFly=()=>g&&!route&&['battle','jump'].includes(g.flight);
+  const keys=new Set(),dt=1/60;
+  let g=null,route=null,history=[],pick={id:0,index:0,practice:false,sector:0};
+  let report=null,prev='',joy=null,last=0,acc=0,hudTimer=0,checkpoint=0,uiTime=0,frames=0,fps=60;
+  let pending=null,simStart=0,stageID='',autoTimer=0,initialized=false;
+  const flyKey={KeyR:'scan',KeyQ:'pulse',KeyE:'shield',Space:'dash',KeyC:'drone'};
+  const moves=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  const powers=Object.keys(AstraCore.power);
+  function clearInput(){
+    keys.clear();joy=null;$('joy').hidden=true;acc=0;
+  }
+  function resize(){
+    if(!g)return;
+    const el=$('field'),w=el.clientWidth,h=el.clientHeight,v=$('space');
+    if(w<1||h<1)return;
+    const portrait=w<h*.97,ratio=portrait?3/5:5/3;
+    v.style.width=Math.round(Math.min(w,h*ratio))+'px';
+    v.style.height=Math.round(Math.min(h,w/ratio))+'px';
+    display.resize();display.draw(g,0)
+  }
+  function event(e){
+    if(e.type==='sound'){A.sfx(e.name,e.pan);return}
+    display.event(e)
+  }
+  function store(){
+    if(!g||g.flight==='victory'||g.flight==='defeat')return;
+    S.suspend(g);checkpoint=g.t;
+  }
+  function music(){
+    const scene=!g?'hangar':['victory','defeat'].includes(g.flight)?g.flight:g.boss?'boss':'flight';
+    A.scene(scene,g?.mission.sector||0);
+    A.pause(!!g&&['battle','jump'].includes(g.flight)&&!!route)
+  }
+  function render(keep=false){
+    const top=keep?$('panel').scrollTop:0;
+    const p=pick;
+    switch(route){
+      case 'map':U.map(p.sector,p.practice);break;
+      case 'sim':U.sim();break;
+      case 'brief':U.briefing(p.id,p.practice,p.index);break;
+      case 'hangar':U.hangar();break;
+      case 'settings':U.settings(!!g);break;
+      case 'systems':U.controls(g);break;
+      case 'help':U.help(g);break;
+      case 'pause':U.pause(g);break;
+      case 'upgrade':U.upgrade(g);break;
+      case 'transit':U.transit(g);break;
+      case 'end':U.end(g,report);break;
+      case 'retryAsk':U.confirm('重新出发','会丢弃本次任务的航段和局内强化。保留所有战役记录与常驻改装。','retry','重开任务');break;
+      case 'importAsk':U.confirm('导入存档','这会替换当前设备的战役、演练和设置。导入失败时保留原数据。','importOK','导入');break;
+      case 'refundAsk':U.confirm('重置改装','已用点数将全部返还，可重新分配。当前航段不变。','refundOK','返还');break;
+      default:if(g){U.close();U.sync();U.hud(g)}else U.home()
+    }
+    if(keep)$('panel').scrollTop=top;
+    music()
+  }
+  function show(next,root=false){
+    clearInput();
+    if(root)history=[];else if(route!==next)history.push(route);
+    route=next;render()
+  }
+  function back(){
+    if(!route){if(g)pause();return}
+    if(['upgrade','transit','end'].includes(route))return;
+    route=history.pop()||null;
+    if(!route&&g&&!['battle','jump'].includes(g.flight)){prev='';state();return}
+    clearInput();render()
+  }
+  function home(){
+    store();g=null;report=null;prev='';stageID='';pending=null;clearTimeout(autoTimer);show(null,true)
+  }
+  function pause(){
+    if(!canFly())return;
+    store();show('pause',true)
+  }
+  function resumeGame(){
+    if(!g||!['battle','jump'].includes(g.flight))return;
+    show(null,true);last=0;
+  }
+  function state(){
+    if(!g)return;
+    const phase=g.flight;
+    if(phase===prev)return;
+    prev=phase;clearTimeout(autoTimer);
+    if(phase==='battle'||phase==='jump'){
+      if(phase==='battle'&&stageID!==g.mission.id+'/'+g.index){
+        stageID=g.mission.id+'/'+g.index;display.reset();U.stage(g);resize();
+      }
+      if(route)show(null,true);
+      music();store();return
+    }
+    clearInput();U.hud(g);
+    if(phase==='victory'){
+      report=S.seal(g);show('end',true)
+    }else if(phase==='defeat'){
+      S.clear(g.practice);show('end',true)
+    }else{
+      store();show(phase,true);
+      if(phase==='transit'&&settings().autoJump){
+        autoTimer=setTimeout(()=>{if(route==='transit'&&!document.hidden)act('jump')},1800)
+      }
+    }
+  }
+  function enter(game,start=0){
+    g=game;report=null;simStart=start;route=null;history=[];prev='';stageID='';last=acc=0;uiTime=0;clearInput();
+    $('home').hidden=true;$('bridge').hidden=false;U.close();display.reset();U.sync();
+    U.stage(g);resize();state();music()
+  }
+  function start(id,practice,index=0,difficulty=settings().difficulty,variant=settings().variant){
+    if(!missions[id]||!missions[id].stages[index]||!practice&&(id>S.unlocked()||index!==0))return;
+    const next=new AstraCore.Flight({id,practice,difficulty,variant,tech:S.data.tech,assist:settings().assist},event);
+    next.p.throttle=settings().throttle;next.p.power=settings().mode;
+    if(index){next.index=index;next.initStage()}
+    next.simStart=index;
+    enter(next,index);
+  }
+  function load(practice){
+    const game=S.resume(practice,event);
+    if(!game){home();U.toast('航段无法恢复，请从星图重新出发');return}
+    game.p.throttle=settings().throttle;game.p.assist=settings().assist;
+    enter(game,game.simStart||0)
+  }
+  function brief(id,practice,index=0,root=false){
+    pick={id,practice,index,sector:missions[id].sector};show('brief',root)
+  }
+  function toggleFull(){
+    try{
+      const el=document.documentElement;
+      const op=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen?.();
+      if(!op)U.toast('当前浏览器不支持网页全屏');
+      else op.catch(()=>U.toast('浏览器未允许全屏，可使用系统全屏功能'))
+    }catch{U.toast('当前浏览器不支持网页全屏')}
+  }
+  function setting(k,v){
+    if(!Object.hasOwn(settings(),k))return;
+    settings()[k]=v;S.save();A.set(settings());U.sync();
+    if(g){
+      if(k==='throttle'||k==='assist')g.p[k]=v;
+      if(k==='density')resize();
+      U.hud(g)
+    }
+  }
+  function act(type,id=''){
+    const n=Number(id);
+    switch(type){
+      case 'play':{
+        const slot=S.summary(false);
+        if(slot)load(false);else brief(S.unlocked(),false);
+        break
+      }
+      case 'home':home();break;
+      case 'back':back();break;
+      case 'map':case 'simMap':{
+        const practice=type==='simMap',slot=S.summary(practice);
+        const ix=slot?.id??(practice?0:S.unlocked());
+        pick={id:ix,sector:missions[ix].sector,index:0,practice};show('map');break
+      }
+      case 'sector':pick.sector=n;render(true);break;
+      case 'select':brief(n,pick.practice);break;
+      case 'rule':{
+        const m=missions.find(m=>m.rule===id);
+        if(m)brief(m.id,true,id==='boss'?m.stages.length-1:0);
+        break
+      }
+      case 'startAt':pick.index=n;render(true);break;
+      case 'start':start(pick.id,pick.practice,pick.index);break;
+      case 'resume':load(!!n);break;
+      case 'resumeGame':resumeGame();break;
+      case 'next':{
+        const ix=g.mission.id+1;home();brief(ix,false);break
+      }
+      case 'retry':start(g.mission.id,g.practice,simStart,g.difficulty,g.variant);break;
+      case 'pause':pause();break;
+      case 'sim':case 'help':case 'settings':case 'hangar':case 'retryAsk':case 'systems':
+        if(canFly()){store();history=[]}
+        show(type);break;
+      case 'weapon':setting('variant',n);render(true);break;
+      case 'buy':if(S.buy(id)){A.sfx('level');render(true)}break;
+      case 'refund':show('refundAsk');break;
+      case 'refundOK':S.refund();back();break;
+      case 'difficulty':case 'density':setting(type,id);render(true);break;
+      case 'assist':setting('assist',!g.p.assist);g.notice(g.p.assist?'辅助驾驶开启 · 手动优先':'手动驾驶');break;
+      case 'pilotPower':
+        if(g&&(canFly()||route==='systems')){g.pilotPower(id);setting('mode',id);if(route)render(true)}
+        break;
+      case 'lock':if(g&&(canFly()||route==='systems')){g.lock();if(route)resumeGame()}break;
+      case 'cast':if(canFly()){g.cast(id);U.hud(g);state()}break;
+      case 'choose':if(route==='upgrade'&&g.choose(id)){state();U.hud(g)}break;
+      case 'jump':if(route==='transit'&&g.jump())state();break;
+      case 'mute':setting('mute',!settings().mute);U.toast(settings().mute?'已静音':'声音已开启');break;
+      case 'fullscreen':toggleFull();break;
+      case 'export':{
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([S.dump()],{type:'application/json'}));
+        a.download='ASTRA-flight-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),1500);break
+      }
+      case 'import':$('file').value='';$('file').click();break;
+      case 'importOK':
+        try{S.importSave(pending);pending=null;A.set(settings());home();U.toast('存档已导入')}
+        catch{back();U.toast('导入失败，请检查存档格式和版本')}
+        break;
+    }
+  }
+  $('file').addEventListener('change',async()=>{
+    const file=$('file').files[0];if(!file)return;
+    if(file.size>2000000){U.toast('存档文件过大');return}
+    try{pending=await file.text();if(route==='settings')show('importAsk')}
+    catch{U.toast('无法读取文件')}
+  });
+  document.addEventListener('click',ev=>{
+    const el=ev.target.closest('[data-do]');if(!el||el.disabled||!el.isConnected)return;
+    const type=el.dataset.do;if(type==='cast'&&ev.detail!==0)return;
+    A.unlock();
+    if(!['mute','cast','choose','jump','pause','pilotPower','lock'].includes(type))A.sfx('click');
+    act(type,el.dataset.id)
+  });
+  $('skills').addEventListener('pointerdown',e=>{
+    const btn=e.target.closest('[data-do=cast]');if(!btn||e.button!==0)return;
+    e.preventDefault();A.unlock();act('cast',btn.dataset.id)
+  });
+  document.addEventListener('input',e=>{
+    const el=e.target,k=el.dataset.setting;if(!k)return;
+    A.unlock();setting(k,el.type==='checkbox'?el.checked:Number(el.value)/(k==='throttle'?1:100));
+    if(k==='fx')A.sfx('click')
+  });
+  function direction(){
+    const has=(a,b)=>Number(keys.has(a)||keys.has(b));
+    const x=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft')+(joy?.dx||0);
+    const y=has('KeyS','ArrowDown')-has('KeyW','ArrowUp')+(joy?.dy||0);
+    return display.portrait?{x:y,y:-x}:{x,y}
+  }
+  const canvas=$('view');
+  canvas.addEventListener('pointerdown',e=>{
+    if(!canFly()||joy||e.button!==0)return;
+    e.preventDefault();A.unlock();canvas.setPointerCapture(e.pointerId);
+    const b=canvas.getBoundingClientRect(),stick=$('joy');
+    joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,moved:false};
+    stick.style.left=(e.clientX-b.left)+'px';stick.style.top=(e.clientY-b.top)+'px';
+    stick.firstElementChild.style.transform='none';stick.hidden=false
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(e.pointerId!==joy?.id)return;
+    const dx=e.clientX-joy.x,dy=e.clientY-joy.y,d=Math.hypot(dx,dy),mag=Math.max(d,37);
+    if(d>6)joy.moved=true;
+    joy.dx=d>4?dx/mag:0;joy.dy=d>4?dy/mag:0;
+    $('joy').firstElementChild.style.transform='translate('+joy.dx*33+'px,'+joy.dy*33+'px)'
+  });
+  function release(e){
+    if(e.pointerId!==joy?.id)return;
+    if(e.type==='pointerup'&&!joy.moved&&canFly()){
+      const point=display.point(e.clientX,e.clientY);
+      const near=g.enemies.filter(f=>!f.invulnerable&&AstraCore.distance(f,point)<f.r+28).sort((a,b)=>AstraCore.distance(a,point)-AstraCore.distance(b,point))[0];
+      if(near)g.lock(near.id)
+    }
+    joy=null;$('joy').hidden=true
+  }
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(k,release);
+
+  document.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    const k=e.code;
+    if(k==='Tab'&&route){
+      const list=[...$('panel').querySelectorAll('button:enabled,a,input')];
+      if(!list.length)return;
+      if(e.shiftKey&&[list[0],$('panel')].includes(e.target)){e.preventDefault();list.at(-1).focus()}
+      else if(!e.shiftKey&&e.target===list.at(-1)){e.preventDefault();list[0].focus()}
+      return
+    }
+    if(k==='Escape'||k==='KeyP'){
+      if(!e.repeat){e.preventDefault();A.unlock();back()}return
+    }
+    if(e.target.matches('input')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(k)&&route)return;
+    if(canFly()&&moves.includes(k)){e.preventDefault();keys.add(k);return}
+    if(e.repeat)return;
+    if(e.target.closest('button,a')&&['Enter','Space'].includes(k)&&(!g||route))return;
+    A.unlock();
+    const key=+k.replace(/^Digit/,'');
+    if(k==='KeyF')act('fullscreen');
+    else if(k==='KeyM')act('mute');
+    else if(k==='Enter'&&route==='transit')act('jump');
+    else if(k==='Enter'&&route==='brief')act('start');
+    else if(k==='Enter'&&route==='pause')resumeGame();
+    else if(k==='Enter'&&!g&&!route)act('play');
+    else if(route==='upgrade'&&key>=1&&key<=3)act('choose',g.offer[key-1]);
+    else if(!canFly())return;
+    else if(flyKey[k])act('cast',flyKey[k]);
+    else if(k==='KeyT')act('assist');
+    else if(k==='KeyL')act('lock');
+    else if(key>=1&&key<=4)act('pilotPower',powers[key-1]);
+    else return;
+    e.preventDefault()
+  });
+  document.addEventListener('keyup',e=>keys.delete(e.code));
+  function suspend(){
+    clearInput();store();pause();last=0;clearTimeout(autoTimer)
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else last=0});
+  window.addEventListener('pagehide',suspend);
+  window.addEventListener('blur',suspend);
+  window.addEventListener('resize',()=>{clearInput();resize()});
+  const observer=new ResizeObserver(()=>resize());observer.observe($('field'));
+  function frame(now){
+    const elapsed=last?Math.min(.12,(now-last)/1000):0;last=now;
+    if(canFly()&&!document.hidden){
+      const input=direction();
+      acc+=elapsed;
+      while(acc>=dt&&canFly()){
+        acc-=dt;
+        g.tick(dt,input);state()
+      }
+      display.draw(g,elapsed,now>hudTimer);
+      if(now>=hudTimer){
+        U.hud(g);music();hudTimer=now+62
+      }
+      if(g.t-checkpoint>=4)store();
+      if(!uiTime){uiTime=now;frames=0}
+      frames++;
+      if(now-uiTime>1400){
+        fps=Math.round(1000*frames/(now-uiTime));uiTime=now;frames=0;
+        if(settings().density==='auto')display.slow=fps<40;
+        else display.slow=settings().density==='low'
+      }
+    }else uiTime=0;
+    requestAnimationFrame(frame)
+  }
+  function snapshot(){
+    return {version:$('version').textContent,screen:route||(!g?'home':g.flight),fps,portrait:display.portrait,slot:pick.practice?'sim':'flight',
+      ...(g?{id:g.mission.id,practice:g.practice,stage:g.index,rule:g.rule,flight:g.flight,t:g.t,health:g.p.hp,shield:g.p.shield,energy:g.p.energy,x:g.p.x,y:g.p.y,
+        power:g.p.power,assist:g.p.assist,throttle:g.p.throttle,variant:g.variant,level:g.level,score:g.score,
+        kills:g.totalKills,foes:g.enemies.length,ammo:g.ordnance.length,objective:g.objective,hint:g.hint,threats:g.threats.length,offer:g.offer,up:g.up,
+        boss:g.boss?.kind,stats:g.stats}:{}),
+      profile:{bank:S.data.bank,next:S.unlocked(),volatile:S.volatile},audio:A.status()}
+  }
+  globalThis.AstraFlight=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(snapshot()))});
+  A.set(settings());home();AstraHulls.prewarm();requestAnimationFrame(frame)
+})();

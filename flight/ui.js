@@ -1,0 +1,268 @@
+/* Cockpit UI. The simulation never reads from the DOM. */
+(() => {
+  'use strict';
+  const {guns,upgrades,skills,power,modes,masters,clamp}=AstraCore;
+  const {missions,sectors,rules}=AstraCampaign,S=AstraSave;
+  const $=id=>document.getElementById(id);
+  const set=(id,v)=>{const el=$(id);if(el.textContent!==String(v))el.textContent=v};
+  const fmt=(n,d=2)=>String(Math.max(0,Math.floor(n))).padStart(d,'0');
+  const time=n=>fmt(n/60)+':'+fmt(n%60);
+  const esc=v=>String(v).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+  const code=m=>fmt(m.sector+1)+' · '+fmt(m.slot+1);
+  const icons={
+    launch:'M5 3 21 12 5 21 8 12ZM8 12H20',
+    arrow:'M3 12H21M14 5l7 7-7 7',
+    map:'M3 17 7 8 16 5 21 13 14 20 3 17ZM7 8l7 12 2-15M3 17l13-12',
+    ship:'M12 2 22 19 15 16 12 19 9 16 2 19 12 2ZM12 2V19M8 21H16',
+    sim:'M12 2 21 7V17L12 22 3 17V7ZM3 7l9 5 9-5M12 12V22',
+    manual:'M3 4H8L12 6 16 4H21V19H16L12 21 8 19H3ZM12 6V21',
+    sound:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 4Q27 12 19 20',
+    mute:'M3 9H7L12 5V19L7 15H3ZM16 9 22 15M22 9 16 15',
+    settings:'M2 6H6M11 6H22M2 12H14M19 12H22M2 18H8M13 18H22M6 4H11V8H6ZM14 10H19V14H14ZM8 16H13V20H8Z',
+    full:'M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15',
+    classic:'M3 5H21V18H3ZM9 21H15M12 18V21M6 13 9 10 12 13 16 8 18 10',
+    pause:'M6 4H10V20H6ZM14 4H18V20H14Z',
+    lock:'M2 9V3H8M16 3H22V9M2 15V21H8M16 21H22V15M12 7a5 5 0 1 1 0 10 5 5 0 1 1 0-10ZM12 11V13',
+    pilot:'M3 19 12 3 21 19 12 15ZM12 15V21M2 8H6M18 8H22',
+    scan:'M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 12 20 4M16 4H20V8M12 11v2',
+    pulse:'M2 12H6L9 5 13 19 16 12H22M5 6Q12-2 19 6M5 18Q12 26 19 18',
+    shield:'M12 2 21 5V11Q20 18 12 22 4 18 3 11V5ZM12 6 17 8V11Q16 15 12 17Z',
+    dash:'M3 4 11 12 3 20H9L17 12 9 4ZM15 5 22 12 15 19',
+    drone:'M12 2 17 10 12 14 7 10ZM6 12 10 18 6 21 2 18ZM18 12 22 18 18 21 14 18Z',
+    power:'M14 2 4 14H11L10 22 20 9H13Z',
+    attack:'M4 20 9 12 12 15 4 20ZM9 12 17 3 22 2 21 7 12 15M12 9 16 13M7 10 14 17',
+    x:'M5 5 19 19M5 19 19 5', back:'M21 12H3M10 5 3 12 10 19',
+    replay:'M4 4V10H10M4 10Q11-4 20 8 25 19 13 21 5 21 4 15',
+    save:'M4 3H17L21 7V21H4ZM8 3V9H16V3M8 21V14H17V21',
+    home:'M2 11 12 3 22 11M5 9V21H19V9M10 21V14H14V21',
+    check:'M3 12 9 18 21 5', star:'M12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z',
+    field:'M12 2 22 8 22 16 12 22 2 16 2 8ZM2 8 12 14 22 8M12 14V22',
+    warning:'M12 2 23 21H1ZM12 9V14M12 17V18'
+  };
+  const icon=k=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(icons[k]||icons.field)+'"/></svg>';
+  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+  const btn=(doit,label,cls='',k='',id='',disabled=false,title='')=>'<button data-do="'+doit+'" class="'+cls+'" data-id="'+esc(id)+'" '+(disabled?'disabled':'')+(title?' title="'+esc(title)+'"':'')+'>'+(k?icon(k):'')+label+'</button>';
+  const primary=(action,label,k='arrow',id='')=>btn(action,label,'primary',k,id);
+  const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>';
+  const strip=(...a)=>'<div class="strip">'+a.join('')+'</div>';
+  const stars=n=>'<span class="star">'+'★'.repeat(n)+'☆'.repeat(3-n)+'</span>';
+  const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>';
+  const stats=(...a)=>'<div class="stats">'+a.map(([k,v])=>stat(k,v)).join('')+'</div>';
+  const head=(title,small,close='back')=>'<div class="head"><div><div class="caption">'+small+'</div><h2>'+title+'</h2></div>'+(close?'<button class="x" data-do="'+close+'" aria-label="返回">'+icon('x')+'</button>':'')+'</div>';
+  const setBar=(el,x)=>{const s='scaleX('+clamp(x||0,0,1).toFixed(4)+')';if(el.style.transform!==s)el.style.transform=s};
+  const textSetting=(k,v)=>k==='throttle'?Math.round(v)+'%':Math.round(v*100)+'%';
+  const range=(key,label)=>'<label class="setting">'+label+'<input type="range" min="0" max="100" data-setting="'+key+'"><output id="out-'+key+'"></output></label>';
+  const toggle=(k,name)=>'<label class="toggle">'+name+'<input type="checkbox" data-setting="'+k+'"></label>';
+  const choices=(action,keys,current)=>Object.entries(keys).map(([k,v])=>btn(action,v,k===current?'active':'','',k)).join('');
+  const difficulties=()=>strip('<b>难度</b>',choices('difficulty',{story:'探索',normal:'标准',ace:'王牌'},S.data.settings.difficulty));
+  const tags=g=>'<div class="tags">'+Object.entries(g.up).filter(([k])=>Object.hasOwn(upgrades,k)).map(([k,n])=>'<span>'+upgrades[k][0]+' × '+esc(n)+'</span>').join('')+'</div>';
+  function ship(el,variant,angle=0){
+    const c=el.getContext('2d');c.clearRect(0,0,el.width,el.height);
+    AstraHulls.draw(c,'pilot',el.width/2,el.height*.46,el.height*.79,angle,2,{variant,thrust:.43})
+  }
+  function dialog(markup,size=''){
+    const panel=$('panel');
+    $('layer').hidden=false;
+    $('home').inert=$('bridge').inert=true;
+    panel.className=size;panel.innerHTML=markup;panel.scrollTop=0;
+    panel.focus({preventScroll:true});
+    sync();
+    panel.querySelectorAll('[data-ship]').forEach(el=>ship(el,Number(el.dataset.ship),.62));
+  }
+  function close(){
+    $('layer').hidden=true;$('panel').innerHTML='';$('home').inert=$('bridge').inert=false
+  }
+  function sync(){
+    const s=S.data.settings;
+    document.documentElement.classList.toggle('reduced',s.reduced);
+    for(const el of document.querySelectorAll('[data-setting]')){
+      const k=el.dataset.setting;
+      if(el.type==='checkbox')el.checked=s[k];
+      else{
+        el.value=Math.round(s[k]*(k==='throttle'?1:100));
+        if($('out-'+k))set('out-'+k,textSetting(k,s[k]))
+      }
+    }
+    for(const button of document.querySelectorAll('[data-do=mute]')){
+      button.innerHTML=icon(s.mute?'mute':'sound');
+      button.title=(s.mute?'开启声音':'静音')+' M';button.setAttribute('aria-label',button.title)
+    }
+  }
+  let toastTimer;
+  function toast(text){
+    set('toast',text);$('toast').hidden=false;clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>$('toast').hidden=true,2400);
+  }
+  const vitals={shield:['护盾','#79dcff','shield','maxShield'],hp:['船体','#8defc2','ship','maxHp'],energy:['能量','#ffc076','power','maxEnergy']};
+  $('vitals').innerHTML=Object.entries(vitals).map(([k,[name,color,i]])=>'<div class="reading" style="--tone:'+color+'"><span>'+icon(i)+name+'</span><b><span id="v-'+k+'"></span><small id="max-'+k+'"></small></b><span class="meter"><i id="m-'+k+'"></i></span></div>').join('');
+  $('powers').innerHTML=Object.entries(power).map(([k,v],i)=>btn('pilotPower',v.name+'<kbd>'+(i+1)+'</kbd>','','',k,false,'引擎 / 护盾 / 武器 '+v.split.join(' / '))).join('');
+  $('skills').innerHTML=Object.entries(skills).map(([k,v])=>'<button class="skill" id="sk-'+k+'" data-do="cast" data-id="'+k+'" style="--tone:'+v.color+'" aria-label="'+v.name+'" title="'+v.name+' · '+v.tip+'">'+icon(k)+'<b>'+v.name+'</b><small id="cd-'+k+'"></small><kbd>'+v.key+'</kbd><i></i></button>').join('');
+  const skillBars=Object.fromEntries(Object.keys(skills).map(k=>[k,$('sk-'+k).querySelector('i')]));
+  function home(){
+    close();sync();$('home').hidden=false;$('bridge').hidden=true;
+    const slot=S.summary(false),m=missions[slot?.id??S.unlocked()];
+    set('playTitle',slot?'继续航行':S.data.records[m.id]?'重温终章':m.id?'下一任务':'开始战役');
+    set('path',sectors[m.sector].name+'  /  '+m.title);
+    set('playCode',code(m));set('progress',slot?'航段 '+(slot.index+1)+' / '+m.stages.length:fmt(Object.keys(S.data.records).length)+' / '+missions.length);
+    set('homeGun',guns[slot?.variant??S.data.settings.variant].name);set('points',S.data.bank||'');
+    set('stored',S.volatile?'临时存档 · 请导出':'本地存档');
+  }
+  function stage(g){
+    const m=g.mission;
+    set('sector',(g.practice?'演练 · ':'')+g.sector.name);
+    set('title',m.title);set('stage','航段 '+fmt(g.index+1)+' / '+fmt(m.stages.length));
+    $('steps').innerHTML=m.stages.map((v,i)=>'<i class="'+(i<g.index?'past':i===g.index?'now':'')+'"></i>').join('');
+    set('gun',g.weapon.name);set('taskID',rules[g.rule].name);
+    set('hazardIndex',code(m));set('hazardTitle',AstraWeather.names[g.stage.hazard][0]);set('hazardTip',AstraWeather.names[g.stage.hazard][1]);
+    ship($('craft'),g.variant);
+    hud(g);
+  }
+  function hud(g){
+    const p=g.p,h=g.hint;
+    set('time',time(g.t));set('level','LV. '+fmt(g.level));set('xp',Math.floor(g.xp)+' / '+g.need+' XP');
+    setBar($('xpMeter'),g.xp/g.need);
+    set('score',fmt(g.score,7));set('streak',g.combo>1?'连击 × '+g.combo:'击毁 '+fmt(g.totalKills));
+    set('powerOut',p.throttle+'%');set('velocity',fmt(g.speed,3));
+    set('split',power[p.power].split.join('/'));
+    for(const el of $('powers').children)el.classList.toggle('active',el.dataset.id===p.power);
+    set('assistTitle',p.assist?'辅助开启':'辅助驾驶');$('assistTitle').parentElement.classList.toggle('active',p.assist);
+    const foe=g.enemies.find(e=>e.id===p.lock);
+    set('radarText',foe?AstraFoes.names[foe.kind]+' · '+Math.round(AstraCore.distance(p,foe))+' m':'自动索敌 · '+g.range+' m');
+    set('contacts',fmt(g.enemies.length));set('lockTitle',foe?'切换目标':'手动锁定');
+    set('taskName',h.title);set('taskTip',h.detail);setBar($('taskMeter'),h.ratio);
+    for(const [k,v] of Object.entries(vitals)){
+      set('v-'+k,Math.ceil(p[k]));set('max-'+k,' / '+p[v[3]]);setBar($('m-'+k),p[k]/p[v[3]]);
+    }
+    for(const [k,v] of Object.entries(skills)){
+      const cd=p.cool[k],el=$('sk-'+k);
+      const live=k==='scan'?g.scanLeft:k==='shield'?p.barrier:k==='drone'?p.drones:0;
+      const dry=cd<.01&&p.energy<v.cost;
+      const text=live>0?live.toFixed(1)+'s':cd>.01?cd.toFixed(1)+'s':dry?'缺能':v.cost?'⚡'+v.cost:'就绪';
+      set('cd-'+k,text);setBar(skillBars[k],cd/g.duration(k));
+      el.classList.toggle('live',live>0);el.classList.toggle('rest',!live&&cd>.01);el.classList.toggle('dry',dry);
+    }
+    const boss=g.boss;$('boss').hidden=!boss;
+    if(boss){
+      set('bossTitle',g.mission.bossName+' · '+['','Ⅰ','Ⅱ','Ⅲ'][boss.phase]+'   '+Math.ceil(boss.hp/boss.max*100)+'%');
+      setBar($('boss').querySelector('i'),boss.hp/boss.max)
+    }
+    const hint=g.mission.id===0&&g.index===0&&g.time<7.5&&!g.stats.firstMove;
+    $('message').hidden=g.noticeTime<=0&&!hint;
+    if(!$('message').hidden)set('message',g.noticeTime>0?g.message:'拖动或 WASD 移动 · 主炮自动开火');
+  }
+
+  function map(sector,practice){
+    const sec=sectors[sector],slot=S.summary(practice),open=S.unlocked();
+    const nav=sectors.map(s=>btn('sector','<b>'+fmt(s.id+1)+'</b>'+s.name,(s.id===sector?'active':''),'',s.id)).join('');
+    const list=missions.filter(m=>m.sector===sector).map(m=>{
+      const r=S.data.records[m.id],locked=!practice&&m.id>open;
+      return btn('select','<div class="index">'+code(m)+' '+(locked?'未开放':slot?.id===m.id?'可继续':r?stars(r.stars):rules[m.rule].name)+'</div><b>'+m.title+'</b><small>'+rules[m.rule].name+' · '+m.stages.length+' 航段</small>',!practice&&m.id===open?'active':'','',m.id,locked)
+    }).join('');
+    dialog(head(practice?'自由演练':'战役星图',practice?'SIMULATOR  /  无进度限制':'CAMPAIGN  /  '+Object.keys(S.data.records).length+' OF '+missions.length)+
+      '<div class="sectors">'+nav+'</div>'+strip('<b>'+sec.name+'</b>','<small>'+sec.en+'</small>','<span class="spacer"></span>',btn(practice?'map':'sim',practice?'返回战役':'全部演练','','sim'))+
+      '<p>'+sec.story+'</p><div class="mission-list mt">'+list+'</div>'+
+      (practice?'<p class="mt">演练单独存档，战果不计入战役。可从任意航段起飞。</p>':'<p class="mt">按星图顺序开辟航路。已点亮的任务可以重飞。</p>')+
+      (slot?actions(primary('resume',missions[slot.id].title+' · 继续第 '+(slot.index+1)+' 段','launch',practice?1:0)):''),
+      'wide');
+  }
+  function sim(){
+    const slot=S.summary(true);
+    const glyphs=['attack','shield','field','scan','classic','lock','pulse','map','pilot','dash','drone','warning'];
+    dialog(head('演练中心','SIMULATOR  /  '+Object.keys(rules).length+' 种任务')+
+      (slot?actions(primary('resume','继续演练 · '+missions[slot.id].title,'launch',1)):'')+
+      '<p class="mt">任选一种任务试飞，或从星图指定航段。演练进度独立保存，战役奖励不变。</p>'+
+      '<div class="atlas mt">'+Object.entries(rules).map(([k,r],i)=>btn('rule','<b>'+icon(glyphs[i])+r.name+'</b><small>'+r.tip+'</small>','rulecard','',k)).join('')+'</div>'+
+      actions(btn('simMap','演练星图','','map'),btn('hangar','更换武装','','ship')),'wide')
+  }
+  function briefing(id,practice,index){
+    const m=missions[id],s=sectors[m.sector],a=m.stages[index],slot=S.summary(practice);
+    const setting=S.data.settings,rule=m.rule==='boss'&&index<m.stages.length-1?'hunt':m.rule;
+    const warning=slot?'<p class="mt warm">重新出发会替换'+(practice?'演练':'战役')+'中「'+missions[slot.id].title+'」的航段存档。</p>':'';
+    const picker=practice?strip('<b>起飞航段</b>',...m.stages.map((v,i)=>btn('startAt',String(i+1),i===index?'active':'','',i))):'';
+    dialog(head(m.title,(practice?'演练':'战役')+'  /  '+s.name+'  /  '+code(m))+
+      '<p>'+m.brief+'</p>'+picker+
+      '<div class="hint"><strong>'+rules[rule].name+' · '+m.stages.length+' 航段</strong>'+rules[rule].tip+(m.boss?'<br>终段首领 · '+m.bossName:'')+'</div>'+
+      '<p>'+icon('warning')+AstraWeather.names[a.hazard].join(' · ')+'</p>'+
+      difficulties()+'<div class="inline">'+icon('ship')+'<b>'+guns[setting.variant].name+'</b><span class="spacer"></span>'+btn('hangar','机库','','settings')+'</div>'+
+      (id===0&&!practice?'<p class="mt">拖动战场或按 WASD 移动，主炮会自动射击。试试先扫描，再靠近敌群释放脉冲。</p>':'')+
+      warning+actions(slot?.id===id?btn('resume','继续航段','','save',practice?1:0):btn('back','返回','','back'),primary('start',slot?'重新出发':'确认出发','launch')))
+  }
+  function hangar(){
+    const s=S.data.settings;
+    dialog(head('奥德赛号 · 机库','HANGAR  /  OD — 07')+
+      '<div class="grid3">'+guns.map((gun,i)=>btn('weapon','<canvas width="320" height="210" data-ship="'+i+'"></canvas><span class="index">'+gun.en+'</span><strong>'+gun.name+'</strong><small>'+gun.desc+'</small><small class="tone">'+(i===s.variant?'已装配  ·  ':'')+gun.damage+(i===2?' × 2':'')+' 威力  /  '+gun.cd+' s</small>','card '+(i===s.variant?'active':''),'',i)).join('')+'</div>'+
+      strip('<b>常驻改装</b>','<span class="warm">可用 '+S.data.bank+' 点</span>','<span class="spacer"></span>',btn('refund','返还点数','','replay','',S.data.bank===S.data.earned))+
+      '<div class="grid3">'+Object.entries(masters).map(([k,[name,desc]])=>{
+        const lv=S.data.tech[k]||0;
+        return btn('buy','<b>'+name+' · '+lv+'/5</b><span class="warm">'+(lv===5?'已满':'＋ '+(lv+1)+' 点')+'</span><small>'+desc+'</small>','chip','',k,lv>=5||S.data.bank<=lv)
+      }).join('')+'</div><p class="mt">首次完成战役、提高星级可得改装点。改装与武装从下一次新任务起生效。</p>'+
+      actions(btn('back','完成装配','primary','check')),'wide')
+  }
+  function controls(g){
+    const p=g.p;
+    dialog(head('飞行控制','SYSTEMS  /  '+g.weapon.name)+
+      '<p>选择引擎、护盾与武器的供能比例。火控增伤，巡航提速回能，护盾加快恢复。</p>'+
+      '<div class="grid2 mt">'+Object.entries(power).map(([k,v])=>btn('pilotPower',v.name+'  '+v.split.join(' / '),k===p.power?'active':'','',k)).join('')+'</div>'+
+      range('throttle','引擎推力')+toggle('assist','辅助驾驶 · 松手自动接近目标')+
+      '<div class="hint">'+icon('scan')+' '+AstraWeather.names[g.stage.hazard].join(' · ')+'</div>'+
+      actions(btn('lock','切换锁定','','lock'),primary('resumeGame','返回战场','launch')) )
+  }
+  function settings(inFlight){
+    const s=S.data.settings;
+    dialog(head('系统设置','PREFERENCES  /  '+$('version').textContent)+
+      range('music','配乐')+range('fx','音效')+
+      '<div class="grid2 mt">'+toggle('mute','全局静音')+toggle('reduced','减少动态效果')+toggle('damage','伤害数字')+toggle('autoJump','自动跃迁')+toggle('assist','辅助驾驶')+btn('fullscreen','全屏切换','','full')+'</div>'+
+      strip('<b>画质</b>',choices('density',{auto:'自动',low:'节能',high:'高清'},s.density))+
+      (inFlight?'':difficulties()+range('throttle','默认推力')+
+        '<p>探索适合熟悉航线，王牌的来袭更快、更密。难度仅对新出发的任务生效。</p>')+
+      (!inFlight?actions(btn('export','导出存档','','save'),btn('import','导入存档','','classic')):'')+
+      '<p class="mt">'+(S.volatile?'浏览器未允许持久存储，请在离开前导出存档。':'进度保存在此浏览器。')+' 辅助驾驶会接近目标，必要时请手动规避、释放技能。</p>'+
+      actions(primary('back','完成','check')))
+  }
+  function help(g){
+    const item=(ic,name,text,color)=>'<div class="help-item" style="--tone:'+(color||'#81e4f6')+'">'+icon(ic)+'<b>'+name+'</b><p>'+text+'</p></div>';
+    dialog(head('飞行手册','FLIGHT MANUAL  /  OD — 07')+
+      '<p>拖动战场或使用 WASD、方向键控制飞船。主炮自动向射程内的敌人开火，点按敌机或按 L 切换锁定。紧急时对准空隙相移。亮起的核心是船体判定中心。</p>'+
+      '<p>红橙线与红圈预告攻击，青绿标记引导任务。战后可跃迁至下一航段，自动补满护盾和能量，修复 12 点船体。每次任务独立构筑。</p>'+
+      (g?'<div class="hint"><strong>'+rules[g.rule].name+' · '+g.hint.title+'</strong>'+rules[g.rule].tip+'<br>'+AstraWeather.names[g.stage.hazard].join(' · ')+'</div>'+tags(g):'')+
+      '<h3 class="subhead">主动系统</h3><div class="grid2">'+Object.values(skills).map((v,i)=>item(Object.keys(skills)[i],v.name+' ['+v.key+'] · '+v.cost+' 能量 / '+v.cd+' 秒',v.tip,v.color)).join('')+
+      item('power','配电 [1 – 4]','均衡、巡航、火控或护盾。窄屏点右下角闪电进入飞行控制。')+'</div>'+
+      '<h3 class="subhead">驾驶与界面</h3><p>辅助驾驶 T · 跃迁 Enter · 静音 M · 全屏 F · 暂停 Esc / P · 升级 1 / 2 / 3。收集绿色维修件和黄色能量包，护盾脱战 3.5 秒后自动恢复。</p>'+
+      '<h3 class="subhead">强化图鉴</h3><div class="grid2">'+Object.entries(upgrades).map(([k,v])=>item(v[2],v[0]+' · 上限 '+v[3]+' 级',v[1])).join('')+'</div>'+
+      actions(primary('back','返回','back')),'wide')
+  }
+  function pause(g){
+    dialog(head('飞行暂停',code(g.mission)+'  /  '+g.mission.title+'  /  '+time(g.t),'resumeGame')+
+      '<p>'+g.hint.title+' · '+g.hint.detail+'</p>'+tags(g)+
+      '<div class="stack mt">'+primary('resumeGame','继续飞行','launch')+
+      '<div class="grid2">'+btn('systems','飞行控制','','power')+btn('help','飞行手册','','manual')+btn('settings','系统设置','','settings')+btn('retryAsk','重开任务','','replay')+'</div>'+
+      btn('home','保存并返回主界面','','home')+'</div>','narrow')
+  }
+  function upgrade(g){
+    dialog(head('选择一项强化','LINK UPGRADE  /  LV. '+fmt(g.level),'')+
+      '<div class="grid3">'+g.offer.map((k,i)=>{
+        const [name,desc,ic,max]=upgrades[k];
+        return btn('choose','<span class="inline">'+icon(ic)+'<span class="index">'+((g.up[k]||0)+1)+' / '+max+' 级</span><span class="spacer"></span><kbd>'+(i+1)+'</kbd></span><strong>'+name+'</strong><small>'+desc+'</small>','card','',k)
+      }).join('')+'</div><p class="mt">飞行已冻结 · 所选强化持续至本次任务结束。</p>'+tags(g),'wide')
+  }
+  function transit(g){
+    const next=g.mission.stages[g.index+1],rule=g.mission.boss&&g.index===g.mission.stages.length-2?'boss':g.rule;
+    dialog(head('航道已打通','JUMP READY  /  '+fmt(g.index+1)+' → '+fmt(g.index+2),'')+
+      '<p>下一段 · '+rules[rule].name+'　'+rules[rule].tip+'</p>'+
+      '<div class="hint">'+AstraWeather.names[next.hazard].join(' · ')+'</div>'+
+      '<p>跃迁修复 12 点船体，回满护盾和能量。</p>'+actions(btn('home','保存离开','','save'),primary('jump','跃迁  ↵','dash')),'narrow')
+  }
+  function end(g,report){
+    const won=g.flight==='victory',fail=esc(g.reason),m=g.mission;
+    dialog(head(won?'任务完成':'失去信号',(g.practice?'演练':'战役')+'  /  '+code(m)+'  /  '+m.title,'')+
+      (won?'<div class="inline"><span class="starbig">'+stars(report.stars)+'</span><b class="warm">'+(g.practice?'演练完成':'改装点 +'+report.bonus)+'</b></div><p>'+m.outro+'</p>':
+        '<p class="warm">'+fail+'</p><div class="hint">'+rules[g.rule].tip+' '+AstraWeather.names[g.stage.hazard][1]+'</div>')+
+      stats(['战斗时间',time(g.t)],['击毁',g.totalKills],['得分',won?report.score:Math.round(g.score*g.mode.bonus)])+
+      '<p>最高连击 × '+g.topCombo+'　船体 '+Math.ceil(g.p.hp)+' / '+g.p.maxHp+'　'+modes[g.difficulty].label+'</p>'+
+      tags(g)+(won?'<p>完成任务得一星。船体保留 55% 再得一星，连击达到 8 或总受击低于 35 再得一星。</p>':'')+
+      actions(btn('home','主界面','','home'),btn('retry','重试',won?'':'primary','replay'),
+        g.practice?btn('sim','演练中心',won?'primary':'','sim'):won&&missions[m.id+1]?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
+  }
+  const confirm=(name,tip,action,label)=>dialog(head(name,'ASTRA  /  操作确认')+'<p>'+esc(tip)+'</p>'+actions(btn('back','取消'),primary(action,label,'check')),'narrow');
+  globalThis.AstraUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,map,sim,briefing,hangar,controls,settings,help,pause,upgrade,transit,end,confirm};
+})();

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#040d16">
+  <title>YiQi · 归航灯链 | 飞船驾驶舱</title>
+  <link rel="icon" href="assets/emblem.svg">
+  <link rel="preload" as="image" href="assets/keyart.png">
+  <link rel="stylesheet" href="flight/ui.css?v=2.9.1">
+  <script src="flight/campaign.js?v=2.9.1" defer></script>
+  <script src="flight/voyages.js?v=2.9.1" defer></script>
+  <script src="flight/core.js?v=2.9.1" defer></script>
+  <script src="flight/weapons.js?v=2.9.1" defer></script>
+  <script src="flight/foes.js?v=2.9.1" defer></script>
+  <script src="flight/weather.js?v=2.9.1" defer></script>
+  <script src="flight/hulls.js?v=2.9.1" defer></script>
+  <script src="flight/objectives.js?v=2.9.1" defer></script>
+  <script src="flight/audio.js?v=2.9.1" defer></script>
+  <script src="flight/sky.js?v=2.9.1" defer></script>
+  <script src="flight/render.js?v=2.9.1" defer></script>
+  <script src="flight/save.js?v=2.9.1" defer></script>
+  <script src="flight/ui.js?v=2.9.1" defer></script>
+  <script src="flight/pilot.js?v=2.9.1" defer></script>
+</head>
+<body>
+<div id="app">
+  <section id="home">
+    <div id="art"></div><div class="veil"></div>
+    <header>
+      <div class="brand"><img src="assets/emblem.svg" alt=""><div><b>YiQi</b> <span>FLIGHT SYSTEMS</span></div></div>
+      <div class="tools">
+        <button data-do="help" title="飞行手册" aria-label="飞行手册" data-icon="manual"></button>
+        <button data-do="mute" title="声音" aria-label="声音" data-icon="sound"></button>
+        <button data-do="settings" title="设置" aria-label="设置" data-icon="settings"></button>
+        <button data-do="fullscreen" title="全屏 F" aria-label="全屏" data-icon="full"></button>
+      </div>
+    </header>
+    <main>
+      <div class="signal"><i></i><i></i><i></i><span>ODYSSEY</span><s></s> 07</div>
+      <h1><svg viewBox="0 0 606 100" aria-label="YiQi" role="img">
+        <path fill-rule="evenodd" d="M0 98 73 2H100L131 98H104L99 81H50L63 63H93L82 27 28 98ZM249 2 245 22H177L168 28 166 36 172 41H226L243 56 237 82 217 98H131L135 78H205L213 72 215 65 210 60H156L139 45 145 19 166 2ZM262 2H371L367 23H326L311 98H285L301 23H258ZM364 98 384 2H463L482 19 475 51 453 67 475 98H443L413 51H441L451 44 454 28 448 22H406L391 98ZM475 98 548 2H575L605 98H578L573 81H525L538 63H568L557 27 503 98Z"/>
+      </svg><span>归航灯链</span></h1>
+      <div class="home-info"><span id="path"></span><span id="progress"></span></div>
+      <nav id="launch">
+        <button class="primary play" data-do="play"><span data-icon="launch"></span><b id="playTitle">开始战役</b><span class="spacer"></span><small id="playCode">01 · 01</small><span data-icon="arrow"></span></button>
+        <button id="voyages" data-do="voyages"><span data-icon="map"></span><b>自由航程</b><span class="spacer"></span><small id="voyageInfo">48 条支线</small><span data-icon="arrow"></span></button>
+        <div class="menu-row">
+          <button data-do="map"><span data-icon="map"></span>星图</button>
+          <button data-do="hangar"><span data-icon="ship"></span>机库<sup id="points"></sup></button>
+          <button data-do="sim"><span data-icon="sim"></span>演练</button>
+          <button data-do="logbook"><span data-icon="manual"></span>日志</button>
+        </div>
+      </nav>
+    </main>
+    <div class="plate"><div class="cross"></div><span>OD – 07</span><b>奥德赛号</b><small id="homeGun"></small></div>
+    <footer>
+      <a href="./classic/index.html"><span data-icon="classic"></span>经典驾驶舱</a>
+      <i class="line"></i><span id="stored">本地存档</span><span id="version">V2.9.1</span>
+    </footer>
+  </section>
+  <section id="bridge" hidden>
+    <header class="bar">
+      <div class="brand"><img src="assets/emblem.svg" alt=""><b>YiQi</b></div>
+      <div class="mission"><small id="sector"></small><strong id="title"></strong></div>
+      <span id="stage"></span><div id="steps"></div><b id="time"></b>
+      <div class="tools">
+        <button data-do="help" data-icon="manual" title="飞行手册" aria-label="飞行手册"></button>
+        <button data-do="mute" data-icon="sound" title="声音 M" aria-label="声音"></button>
+        <button data-do="fullscreen" data-icon="full" title="全屏 F" aria-label="全屏"></button>
+        <button data-do="pause" data-icon="pause" title="暂停 Esc" aria-label="暂停"></button>
+      </div>
+    </header>
+    <aside id="left">
+      <div class="instrument pilot">
+        <div class="tag">OD — 07 <i>SYS</i></div>
+        <div class="wire"><canvas width="300" height="192" id="craft"></canvas></div>
+        <strong id="gun"></strong>
+      </div>
+      <div class="instrument vitals" id="vitals"></div>
+      <div class="instrument engine">
+        <div class="tag">THRUST <i id="powerOut"></i></div>
+        <div class="speed"><b id="velocity"></b><small>m/s</small></div>
+        <label class="range">推力<input type="range" min="0" max="100" data-setting="throttle" aria-label="推力"></label>
+      </div>
+      <div class="instrument drive">
+        <div class="tag">POWER <i id="split"></i></div>
+        <div class="powers" id="powers"></div>
+      </div>
+    </aside>
+    <div id="field">
+      <div class="wingrail port">
+        <div class="instrument">
+          <div class="tag">DRIVE</div><strong id="sideGun"></strong>
+          <span id="sideSpeed"></span>
+          <label>推力<input type="range" min="0" max="100" data-setting="throttle" aria-label="推力"></label>
+        </div>
+        <div class="instrument">
+          <div class="tag">POWER</div>
+          <div class="powers" id="sidePowers"></div>
+          <small id="sideSplit"></small>
+        </div>
+      </div>
+      <div class="wingrail starboard">
+        <div class="instrument">
+          <div class="tag">RADAR</div>
+          <canvas id="sideRadar" width="320" height="320"></canvas>
+          <small id="sideRange"></small><button data-do="lock">锁定切换</button>
+        </div>
+        <div class="instrument"><strong id="sideWeather"></strong><small id="sideTip"></small></div>
+      </div>
+      <div id="space">
+        <canvas id="view" aria-label="飞行区域，拖动任意位置操纵飞船"></canvas>
+        <div id="joy" hidden><i></i></div>
+        <div id="boss" hidden><strong id="bossTitle"></strong><span class="meter"><i></i></span></div>
+        <div id="message" hidden></div>
+        <i class="bracket a"></i><i class="bracket b"></i><i class="bracket c"></i><i class="bracket d"></i>
+      </div>
+    </div>
+    <aside id="right">
+      <button class="instrument orders" data-do="tactics" title="战术指引 H" aria-label="本段目标与战术指引">
+        <div class="tag">OBJECTIVE <i id="taskID"></i></div>
+        <strong id="taskName"></strong>
+        <span class="meter"><i id="taskMeter"></i></span>
+        <span id="taskTip"></span><span class="ask" aria-hidden="true">?</span>
+      </button>
+      <div class="instrument tracker">
+        <div class="tag">RADAR <i id="contacts"></i></div>
+        <canvas id="radar" width="320" height="320"></canvas>
+        <div id="radarText"></div>
+        <button data-do="lock"><span data-icon="lock"></span><span id="lockTitle">切换锁定</span><kbd>L</kbd></button>
+      </div>
+      <div class="instrument weather">
+        <div class="tag">SECTOR <i id="hazardIndex"></i></div>
+        <strong id="hazardTitle"></strong><p id="hazardTip"></p>
+      </div>
+      <button data-do="assist"><span data-icon="pilot"></span><span id="assistTitle">辅助驾驶</span><kbd>T</kbd></button>
+    </aside>
+    <div id="dock">
+      <div class="rank"><div><b id="level"></b><small id="xp"></small></div><span class="meter"><i id="xpMeter"></i></span></div>
+      <div id="skills"></div>
+      <div class="score"><small id="streak"></small><b id="score"></b></div>
+      <button class="quick" data-do="systems" aria-label="飞行控制"><span data-icon="power"></span><small id="powerName"></small></button>
+    </div>
+  </section>
+  <div id="layer" hidden><article id="panel" role="dialog" aria-modal="true" aria-label="驾驶舱面板" tabindex="-1"></article></div>
+  <div id="toast" aria-live="polite" hidden></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <noscript>请在浏览器中启用 JavaScript。</noscript>
+</div>
+</body></html>

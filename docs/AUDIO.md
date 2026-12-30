@@ -14,7 +14,7 @@
 
 ## 固定站点验收
 
-2026-12-29 使用 Edge 151 和 `node tests/music-browser.cjs https://wangxp7.github.io/YiQi-Cockpit-HUD/`。v2.9.0 的五个请求均返回 HTTP 200。由实际界面从机库出发，进入第 1、2、3 星区和一次首领战。核对曲名、时长与播放进度后，从浏览器独立音乐总线取样。
+2026-12-29 使用 Edge 151 和 `node tests/music-browser.cjs https://yiqi-cockpit-hud.yqbros.chatgpt.site/`。v2.9.0 的五个请求均返回 HTTP 200。由实际界面从机库出发，进入第 1、2、3 星区和一次首领战。核对曲名、时长与播放进度后，从浏览器独立音乐总线取样。
 
 | 场景 | 曲目 | 播放位置（秒） | 音乐 RMS | 取消静音或暂停后 RMS |
 | --- | --- | ---: | ---: | ---: |

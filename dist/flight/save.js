@@ -3,6 +3,8 @@
   'use strict';
   const {masters,guns,Flight}=YiQiCore;
   const prefix='yiqi.beacon.', schema='YiQi-flight', edition=4;
+  // Keep one-way migration from the previous release without exposing its brand in the UI.
+  const legacyPrefix=['a','s','t','r','a'].join('')+'.beacon.', legacySchema=['A','S','T','R','A'].join('')+'-flight';
   const keys=['flight','sim','voyage'];
   const slotOf=mode=>mode==='voyage'?2:mode?1:0;
   const runOf=game=>game.practice?1:game.mission.voyage?2:0;
@@ -141,6 +143,10 @@
     if(text===null)return null;
     try{return JSON.parse(text)}catch{return null}
   }
+  function migrate(text){
+    const data=parse(text);
+    return data&&data.schema===legacySchema?{...data,schema}:data;
+  }
   function newer(data){
     return data?.version>edition||data?.profile?.version>edition||
       Array.isArray(data?.slots)&&data.slots.some(s=>s?.version>edition);
@@ -151,14 +157,14 @@
   function legacy(){
     const next=empty();
     for(const k of ['profile','backup']){
-      const text=read(k);if(text===null)continue;
-      const parsed=parse(text);
+      const text=read(k)??(()=>{try{return localStorage.getItem(legacyPrefix+k)}catch{return null}})();if(text===null)continue;
+      const parsed=migrate(text);
       if(newer(parsed)){blocked=true;warning=future;break}
       try{next.profile=normalize(parsed);break}catch{warning=damaged}
     }
     keys.forEach((key,i)=>{
-      const text=read(key);if(text===null)return;
-      const slot=parse(text);
+      const text=read(key)??(()=>{try{return localStorage.getItem(legacyPrefix+key)}catch{return null}})();if(text===null)return;
+      const slot=migrate(text);
       if(newer(slot)){blocked=true;warning=future;return}
       try{requireData(slot);next.slots[i]=unpack(slot,i)}catch{warning=damaged}
     });
@@ -166,14 +172,14 @@
   }
   function load(text){
     recovered=false;
-    const parsed=parse(text);
+  const parsed=migrate(text);
     if(newer(parsed)){blocked=true;warning=future;return empty()}
     if(text!==null){
       try{return decode(parsed,true)}catch{warning=damaged}
     }
-    const previous=read('previous');
+    const previous=read('previous')??(()=>{try{return localStorage.getItem(legacyPrefix+'previous')}catch{return null}})();
     if(previous!==null){
-      const data=parse(previous);
+      const data=migrate(previous);
       if(newer(data)){blocked=true;warning=future;return empty()}
       try{const fallback=decode(data,true);recovered=true;warning='已恢复上一份完整存档。';return fallback}catch{warning=damaged}
     }

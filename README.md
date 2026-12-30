@@ -1,6 +1,6 @@
 # YiQi · 归航灯链
 
-[进入游戏](https://wangxp7.github.io/YiQi-Cockpit-HUD/) · [经典驾驶舱](https://wangxp7.github.io/YiQi-Cockpit-HUD/classic/) · [版本记录](CHANGELOG.md) · [迭代实测](docs/ITERATIONS.md)
+[进入游戏](https://yiqi-cockpit-hud.yqbros.chatgpt.site/) · [经典驾驶舱](https://yiqi-cockpit-hud.yqbros.chatgpt.site/classic/) · [版本记录](CHANGELOG.md) · [迭代实测](docs/ITERATIONS.md)
 
 ![白冠熔带的实战仪表和预警](docs/evidence/09-economy.jpg)
 

@@ -1,4 +1,4 @@
-# ASTRA 舰艇图鉴与绘制验证
+# YiQi 舰艇图鉴与绘制验证
 
 [舰艇及任务物件](evidence/hulls-catalog.png) · [战斗尺寸与精英标记](evidence/hulls-combat-scale.png) · [旗舰三阶段](evidence/hulls-phases.png)
 
@@ -12,11 +12,11 @@
 
 ```js
 // 可以在菜单期间分帧预热，提前离开菜单时调用 stop()。
-const stop = AstraHulls.prewarm();
-AstraHulls.draw(ctx, 'pilot', 600, 570, 62, 0, seconds, {
+const stop = YiQiHulls.prewarm();
+YiQiHulls.draw(ctx, 'pilot', 600, 570, 62, 0, seconds, {
   variant: 2, thrust: 0.7, bank: -0.15, shield: true
 });
-AstraHulls.draw(ctx, 'leviathan', 600, 155, 205, Math.PI, seconds, {
+YiQiHulls.draw(ctx, 'leviathan', 600, 155, 205, Math.PI, seconds, {
   phase: 2, hit: 0.4
 });
 ```
@@ -40,12 +40,12 @@ AstraHulls.draw(ctx, 'leviathan', 600, 155, 205, Math.PI, seconds, {
 
 ![12 套星区涂装与三种武装的机库及战斗尺寸对照](evidence/10-liveries.jpg)
 
-`AstraHulls.liveries` 依次给出原厂涂装和十二个星区的 `name`、`color`、`desc`。只有 `pilot` 使用 `livery`。索引 1–12 将独立的纹样印在翼面、机肩和襟翼上，再叠加板缝、武备、徽章、灯光及磨损。索引 0、缺省或越界沿用原厂版和原有 `palette` 选色。所有涂装保留蓝色尾焰、武器识别色和座舱中央判定点。
+`YiQiHulls.liveries` 依次给出原厂涂装和十二个星区的 `name`、`color`、`desc`。只有 `pilot` 使用 `livery`。索引 1–12 将独立的纹样印在翼面、机肩和襟翼上，再叠加板缝、武备、徽章、灯光及磨损。索引 0、缺省或越界沿用原厂版和原有 `palette` 选色。所有涂装保留蓝色尾焰、武器识别色和座舱中央判定点。
 
 ```js
 const selected = {variant: 1, livery: 10};
-const cancel = AstraHulls.prewarm(['pilot'], selected);
-AstraHulls.draw(ctx, 'pilot', 600, 520, 67, 0, seconds, selected);
+const cancel = YiQiHulls.prewarm(['pilot'], selected);
+YiQiHulls.draw(ctx, 'pilot', 600, 520, 67, 0, seconds, selected);
 ```
 
 预热仅生成当前装备的战斗尺寸图。小于等于 115 像素的机库缩略图共用该档缓存。新涂装忽略原来用于微调橙色翼纹的 `palette` 参数，同一套涂装不会因星区变化而生成多份缓存。全部 39 种武装和涂装组合在此档的像素数据约为 4.1 MiB，计入舰体总预算。
@@ -73,4 +73,4 @@ AstraHulls.draw(ctx, 'pilot', 600, 520, 67, 0, seconds, selected);
 
 最后一项只计画布清空、舰体和附属光效绘制及末帧读回，未计场景、弹幕、模拟更新、界面和屏幕呈现。它仅用于衡量本机缓存后的绘制开销，不能推算整局帧率。
 
-另用战斗脚本和 `AstraDisplay` 检查了 1200 × 720 横屏的围攻、防御，以及 414 × 690 竖屏的救援、扫描。每项输入 198 个 1/60 秒步长，抽查机体、目标与标记在不同背景下的位置，覆盖三种武装。总览图以 62 像素做主机对比，战场会单独调整主机和任务物件的尺寸。这项短程检查不涉及通关测试。
+另用战斗脚本和 `YiQiDisplay` 检查了 1200 × 720 横屏的围攻、防御，以及 414 × 690 竖屏的救援、扫描。每项输入 198 个 1/60 秒步长，抽查机体、目标与标记在不同背景下的位置，覆盖三种武装。总览图以 62 像素做主机对比，战场会单独调整主机和任务物件的尺寸。这项短程检查不涉及通关测试。

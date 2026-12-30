@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {clamp,distance}=AstraCore;
+  const {clamp,distance}=YiQiCore;
   const names={
     none:['稳定轨道','当前空域没有额外危险。'],
     rocks:['碎石带','横穿的小行星会撞伤双方，提前调整航线。'],
@@ -30,12 +30,12 @@
       if(h==='storm'){
         for(let k=0;k<3;k++){
           const x=k?110+g.random()*970:g.p.x,y=k?98+g.random()*520:g.p.y;
-          AstraFoes.warn(g,{x,y},'blast',x,y,73,1.58+k*.2,18,{label:'离子风暴',color:'#f187ff'})
+          YiQiFoes.warn(g,{x,y},'blast',x,y,73,1.58+k*.2,18,{label:'离子风暴',color:'#f187ff'})
         }
       }
       if(h==='flare'){
         const y=clamp(g.p.y+g.random()*120-60,60,670);
-        AstraFoes.warn(g,{x:0,y},'beam',1200,y,40,1.7,25,{label:'恒星耀斑',color:'#ffc477'});
+        YiQiFoes.warn(g,{x:0,y},'beam',1200,y,40,1.7,25,{label:'恒星耀斑',color:'#ffc477'});
       }
       if(h==='rocks'){
         g.zoneClock=3.2;
@@ -53,5 +53,5 @@
       g.hazards=g.hazards.filter(a=>a.life>0&&a.x>-90&&a.x<1290)
     }
   }
-  globalThis.AstraWeather={names,update};
+  globalThis.YiQiWeather={names,update};
 })();

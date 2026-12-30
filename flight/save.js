@@ -1,8 +1,8 @@
 /* Three independent runs and one pilot profile, committed as a single localStorage value. */
 (() => {
   'use strict';
-  const {masters,guns,Flight}=AstraCore;
-  const prefix='astra.beacon.', schema='ASTRA-flight', edition=4;
+  const {masters,guns,Flight}=YiQiCore;
+  const prefix='yiqi.beacon.', schema='YiQi-flight', edition=4;
   const keys=['flight','sim','voyage'];
   const slotOf=mode=>mode==='voyage'?2:mode?1:0;
   const runOf=game=>game.practice?1:game.mission.voyage?2:0;
@@ -16,7 +16,7 @@
   // Fixed prices. All finishes and permanent upgrades together cost 406 points.
   const costs=Object.freeze([0,5,12,16,19,24,28,30,32,34,36,38,42]);
   const blank=()=>({version:edition,settings:defaultSettings(),records:{},tech:{},bank:0,earned:0,seen:[],stats:{kills:0,score:0,time:0,missions:0},guide:false,paint:{owned:[],active:0}});
-  const visited=(id,p)=>id===0||AstraCampaign.missions.some(m=>m.sector===id-1&&p.records[m.id]);
+  const visited=(id,p)=>id===0||YiQiCampaign.missions.some(m=>m.sector===id-1&&p.records[m.id]);
   const bought=(id,p)=>id===0||p.paint.owned.includes(id);
   const invested=p=>Object.values(p.tech).reduce((sum,n)=>sum+n*(n+1)/2,0);
   const empty=()=>({schema,version:edition,profile:blank(),slots:[null,null,null],revision:0,marks:[0,0,0]});
@@ -32,15 +32,15 @@
       s[k]=src[k];
     }
     requireData(number(s.music,1)&&number(s.fx,1)&&number(s.throttle,100)&&integer(s.variant,guns.length-1)&&
-      ['low','auto','high'].includes(s.density)&&own(AstraCore.modes,s.difficulty)&&own(AstraCore.power,s.mode));
+      ['low','auto','high'].includes(s.density)&&own(YiQiCore.modes,s.difficulty)&&own(YiQiCore.power,s.mode));
     for(const [k,v] of Object.entries(data.records)){
-      requireData(/^(0|[1-9]\d{0,2})$/.test(k)&&AstraCampaign.missions[k]&&object(v)&&integer(v.score)&&
+      requireData(/^(0|[1-9]\d{0,2})$/.test(k)&&YiQiCampaign.missions[k]&&object(v)&&integer(v.score)&&
         integer(v.stars,3)&&v.stars>0&&number(v.time)&&integer(v.weapon??0,guns.length-1));
-      const mission=AstraCampaign.missions[k];
+      const mission=YiQiCampaign.missions[k];
       const record=clean.records[k]={score:v.score,stars:v.stars,time:v.time,weapon:v.weapon??0};
       if(own(v,'best')){
         const a=v.best;
-        requireData(object(a)&&integer(a.weapon,guns.length-1)&&typeof a.difficulty==='string'&&own(AstraCore.modes,a.difficulty)&&
+        requireData(object(a)&&integer(a.weapon,guns.length-1)&&typeof a.difficulty==='string'&&own(YiQiCore.modes,a.difficulty)&&
           integer(a.kills)&&integer(a.combo)&&number(a.time)&&integer(a.paint,12));
         record.best={weapon:a.weapon,difficulty:a.difficulty,kills:a.kills,combo:a.combo,time:a.time,paint:a.paint}
       }
@@ -60,7 +60,7 @@
       requireData(number(value));clean.stats[k]=value;
     }
     requireData(!own(data,'seen')||Array.isArray(data.seen));
-    clean.seen=[...new Set((data.seen||[]).filter(k=>typeof k==='string'&&own(AstraFoes.names,k)))];
+    clean.seen=[...new Set((data.seen||[]).filter(k=>typeof k==='string'&&own(YiQiFoes.names,k)))];
     clean.guide=data.guide===true;
     clean.bank=data.bank;
     // Early exports did not record gross income. Refund the triangular purchase costs.
@@ -82,14 +82,14 @@
   // including simulator voyages, independent of the rules on a particular stage.
   function restore(slot,i,emit=noop){
     if(!object(slot)||!supported(slot.version)||!object(slot.data))return null;
-    const d=slot.data,m=AstraCampaign.missions[d.mission?.id];
+    const d=slot.data,m=YiQiCampaign.missions[d.mission?.id];
     if(!m||!integer(d.mission.id)||typeof d.practice!=='boolean'||
        runOf({practice:d.practice,mission:m})!==i||!integer(d.index,m.stages.length-1)||
        !integer(d.simStart??0,d.index)||!integer(d.variant,guns.length-1)||
        !Number.isFinite(d.p?.y)||!number(d.p?.hp)||!object(d.obj)||d.drill&&!d.practice||
        (d.flight==='transit'||d.flight==='jump')&&!m.stages[d.index+1]||
        d.flight==='upgrade'&&(!Array.isArray(d.offer)||d.offer.length!==3||
-         d.offer.some(k=>!own(AstraCore.upgrades,k))))return null;
+         d.offer.some(k=>!own(YiQiCore.upgrades,k))))return null;
     return Flight.restore(d,emit);
   }
   function pack(game){
@@ -346,6 +346,6 @@
     next.revision=state.revision+1;next.marks.fill(next.revision);
     return commit(next,{replace:true,terminal:true});
   }
-  globalThis.AstraSave={save,buy,refund,finish,equip,get invested(){return invested(state.profile)},seal,suspend,resume,summary,unlocked,dump,importSave,clear,refresh,
+  globalThis.YiQiSave={save,buy,refund,finish,equip,get invested(){return invested(state.profile)},seal,suspend,resume,summary,unlocked,dump,importSave,clear,refresh,
     mark(mode){return state.marks[slotOf(mode)]},outdated,get data(){return state.profile},get volatile(){return !!(dirty||blocked||unreadable)},get warning(){return warning}};
 })();

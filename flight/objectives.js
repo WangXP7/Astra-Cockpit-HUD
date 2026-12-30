@@ -1,7 +1,7 @@
-/* ASTRA · 航段目标。只把纯数据放入 g.obj，断点恢复后通过 task 找回敌艇。 */
+/* YiQi · 航段目标。只把纯数据放入 g.obj，断点恢复后通过 task 找回敌艇。 */
 (() => {
   'use strict';
-  const { distance, clamp, segmentDistance } = AstraCore;
+  const { distance, clamp, segmentDistance } = YiQiCore;
   const TAU = 2 * Math.PI, AZURE = '#6af6ff', GOLD = '#ffca78', GREEN = '#70ffd2';
   const RED = '#ff7561', VIOLET = '#e6a4ff';
   const targets = {
@@ -394,7 +394,7 @@
     const t=total(g), count=o.done+'/'+o.q, killed=pressure(g);
     if(key==='boss'&&g.boss){
       const b=g.boss;
-      const tip=b.modules?'击破'+AstraFoes.modules[b.kind][0]+' × '+b.modules:'首领装甲 '+Math.ceil(100*b.hp/b.max)+'%';
+      const tip=b.modules?'击破'+YiQiFoes.modules[b.kind][0]+' × '+b.modules:'首领装甲 '+Math.ceil(100*b.hp/b.max)+'%';
       return progress(g.mission.bossName+' · '+b.phase+'/3',tip,.5+.5*(1-b.hp/b.max));
     }
     if(o.ally){
@@ -482,7 +482,7 @@
       if(intensity)arc(p,r-6,color,2,.6+.35*Math.sin(t*3.6));
     }
     function hull(kind,p,size,rotation=0) {
-      if(globalThis.AstraHulls)AstraHulls.draw(ctx,kind,p.x,p.y,size,rotation,t,{});
+      if(globalThis.YiQiHulls)YiQiHulls.draw(ctx,kind,p.x,p.y,size,rotation,t,{});
     }
     function arrow(a,b,r,color){
       const angle=Math.atan2(b.y-a.y,b.x-a.x);
@@ -582,5 +582,5 @@
     }
     ctx.restore();
   }
-  globalThis.AstraObjectives={init,tick,scan,cross,target,hint,draw};
+  globalThis.YiQiObjectives={init,tick,scan,cross,target,hint,draw};
 })();

@@ -2,11 +2,11 @@
 // node tests/voyages.cjs [--all | --matrix] [--normal | --ace] [--dodge] [--escort] [--detail]
 const assert=require('node:assert/strict');
 require('../flight/campaign.js');
-const {missions:all,rules}=AstraCampaign;
+const {missions:all,rules}=YiQiCampaign;
 const old=all.map(m=>m);
 const original=JSON.stringify(all);
 require('../flight/voyages.js');
-const V=AstraVoyages;
+const V=YiQiVoyages;
 assert.equal(JSON.stringify(all),original,'the script may not implicitly append missions');
 V.install();
 V.install();
@@ -17,7 +17,7 @@ assert.equal(JSON.stringify(all.slice(0,72)),original);
 assert.ok(old.every((m,i)=>all[i]===m));
 
 for(const name of ['core','weapons','foes','objectives','weather'])require('../flight/'+name+'.js');
-const {Flight,distance}=AstraCore;
+const {Flight,distance}=YiQiCore;
 const dt=1/60;
 const flags=new Set(process.argv.slice(2));
 const duration=t=>+(t/60).toFixed(2);
@@ -77,7 +77,7 @@ function audit(){
         assert.equal(a.enemies,b.enemies);assert.notEqual(a.story,b.story,msg);
       }else assert.equal(a,b);
       for(const s of fork?[a,b]:[a]){
-        assert.ok(s.story&&rules[s.rule]&&AstraWeather.names[s.hazard],msg);
+        assert.ok(s.story&&rules[s.rule]&&YiQiWeather.names[s.hazard],msg);
         assert.equal(s.rule==='boss',hasBoss&&i===9,msg);
         assert.ok(normalForms.includes(s.formation),msg);
         assert.equal(s.formation,s.formations[0]);

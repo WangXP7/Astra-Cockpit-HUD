@@ -1,7 +1,7 @@
-/* ASTRA · 自由航程。Load after campaign.js. Calling install() is explicit. */
+/* YiQi · 自由航程。Load after campaign.js. Calling install() is explicit. */
 (() => {
   'use strict';
-  const campaign=globalThis.AstraCampaign;
+  const campaign=globalThis.YiQiCampaign;
   const {rules,sectors}=campaign;
   const firstId=72, missions=[], branches=new Map();
   const key={测:'survey',捞:'salvage',救:'rescue',领:'convoy',占:'capture',护:'escort',
@@ -420,5 +420,5 @@
     game.route[index]=side;
     return true;
   }
-  globalThis.AstraVoyages={missions,install,stage,decide};
+  globalThis.YiQiVoyages={missions,install,stage,decide};
 })();

@@ -15,7 +15,7 @@ async function check(){
       await page.addScriptTag({path:path.resolve(__dirname,'../flight/'+script+'.js')});
     }
     const metrics=await page.evaluate(async()=>{
-      const hulls=AstraHulls, liveries=hulls.liveries;
+      const hulls=YiQiHulls, liveries=hulls.liveries;
       const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
       const size=138;
       ctx.canvas.width=ctx.canvas.height=size;
@@ -132,7 +132,7 @@ function paintSheet(){
   const cv=document.querySelector('canvas');
   cv.width=1760;cv.height=1476;
   const c=cv.getContext('2d');
-  const titles=['原厂',...AstraCampaign.sectors.map(x=>x.name)];
+  const titles=['原厂',...YiQiCampaign.sectors.map(x=>x.name)];
   function bg(x,y,w,h,a,b){
     const grad=c.createLinearGradient(x,y,x+w,y+h);
     grad.addColorStop(0,a);grad.addColorStop(1,b);
@@ -144,17 +144,17 @@ function paintSheet(){
   }
   function bar(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
   function ship(x,y,s,livery,variant,angle=0){
-    AstraHulls.draw(c,'pilot',x,y,s,angle,1,{variant,livery,thrust:.46,bank:angle*1.5});
+    YiQiHulls.draw(c,'pilot',x,y,s,angle,1,{variant,livery,thrust:.46,bank:angle*1.5});
   }
   bg(0,0,1760,1476,'#09182a','#041222');
-  label('ASTRA    /    ODYSSEY      10',52,58,19,'#82cfeb',true,'left','Consolas');
+  label('YiQi    /    ODYSSEY      10',52,58,19,'#82cfeb',true,'left','Consolas');
   label('奥德赛号  ·  星区涂装',52,118,42,'#f4faff',true);
   label('每格大图展示星区涂装。右侧依次为双轨速射、日冕光矛和星簇飞弹。',54,164,19,'#9bb9c8');
   label('00    原厂象牙',1128,84,22,'#ecf7ff',true);
   label('原型对照',1128,117,17,'#8ba9bf');
   for(let i=0;i<3;i++)ship(1340+i*134,89,113,0,i);
   for(let j=1;j<13;j++){
-    const skin=AstraHulls.liveries[j];
+    const skin=YiQiHulls.liveries[j];
     const x=49+((j-1)%3)*559, y=208+Math.floor((j-1)/3)*305;
     const h=285,w=542;
     bg(x,y,w,h,'#122639','#081522');

@@ -1,4 +1,4 @@
-/* ASTRA HUD — local simulation, no external dependencies. */
+/* YiQi HUD — local simulation, no external dependencies. */
 (() => {
   'use strict';
   const $ = selector => document.querySelector(selector);

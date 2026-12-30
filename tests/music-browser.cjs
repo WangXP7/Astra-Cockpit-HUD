@@ -19,11 +19,11 @@ const {once}=require('node:events'),{serve}=require('../tools/preview.cjs');
     });
     const click=(op,id)=>p.locator('[data-do="'+op+'"]'+(id===undefined?'':'[data-id="'+id+'"]')).filter({visible:true}).last().click();
     const key=k=>p.keyboard.press(k);
-    const snap=()=>p.evaluate(()=>AstraFlight.snapshot());
-    const audio=()=>p.evaluate(()=>AstraAudio.status());
+    const snap=()=>p.evaluate(()=>YiQiFlight.snapshot());
+    const audio=()=>p.evaluate(()=>YiQiAudio.status());
     async function check(track){
       await p.waitForFunction(wanted=>{
-        const a=AstraAudio.status();
+        const a=YiQiAudio.status();
         return a.playing&&a.engine==='buffer'&&a.track===wanted&&a.target===wanted&&a.currentTime>.85&&a.musicRms>.00015
       },track,{timeout:50000});
       const a=await audio();await p.waitForTimeout(170);const b=await audio();

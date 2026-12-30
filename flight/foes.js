@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {clamp,distance,segmentDistance}=AstraCore,TAU=Math.PI*2;
+  const {clamp,distance,segmentDistance}=YiQiCore,TAU=Math.PI*2;
   const catalog={
     scout:['斥候',40,42,68,3.7],lancer:['穿刺艇',58,52,50,4.5],gunner:['炮艇',73,61,40,3.8],
     splitter:['分裂艇',64,54,61,4.4],warden:['护卫舰',91,68,43,4.8],mine:['水雷',29,43,47,2],
@@ -268,7 +268,7 @@
       }
     }
     g.ordnance=g.ordnance.filter(b=>b.life>0);
-    if(globalThis.AstraWeather)AstraWeather.update(g,dt);
+    if(globalThis.YiQiWeather)YiQiWeather.update(g,dt);
   }
-  globalThis.AstraFoes={names,spawn,waves,update,mineBlast,warn,modules}
+  globalThis.YiQiFoes={names,spawn,waves,update,mineBlast,warn,modules}
 })();

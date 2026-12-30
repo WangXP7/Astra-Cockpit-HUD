@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {clamp,distance,segmentDistance,skills,power,linked}=AstraCore;
+  const {clamp,distance,segmentDistance,skills,power,linked}=YiQiCore;
   function drive(g,input,dt){
     const p=g.p;let dx=input.x||0,dy=input.y||0;
     if(dx||dy)g.stats.firstMove??=g.t;
@@ -120,7 +120,7 @@
       if(e.kind==='mine'){
         if(e.task==='ordnance'&&method==='pulse'&&g.scanLeft>0){
           g.maneuver('disarm','静默拆雷');g.effect('ring',e.x,e.y,{radius:117,color:'#8affd6'})
-        }else AstraFoes.mineBlast(g,e)
+        }else YiQiFoes.mineBlast(g,e)
       }
       if(e.elite||g.totalKills%7===0)g.drops.push({x:e.x,y:e.y,kind:e.elite||g.totalKills%14===0?'repair':'cell',life:10});
     }else if(method==='gun'&&g.stats.hits%2)g.sound('hit',e.x);
@@ -177,7 +177,7 @@
         const enemy=target(g,p,g.range+160);
         if(enemy)for(let i=0;i<=g.up.wing;i++)projectile(g,wingPoint(g,i),enemy,'missile',16*g.boost,(i-1)*.46);
       }
-      if(!AstraObjectives.scan(g))g.notice('扫描标记 · 伤害 +'+(30+24*(g.up.shatter||0))+'%',1.35);
+      if(!YiQiObjectives.scan(g))g.notice('扫描标记 · 伤害 +'+(30+24*(g.up.shatter||0))+'%',1.35);
     }
     if(key==='pulse')arc(g,270+(g.up.arc||0)*65,57+(g.up.arc||0)*28);
     if(key==='shield'){
@@ -195,7 +195,7 @@
     if(key==='dash'){
       const old={x:p.x,y:p.y},length=172+35*(g.up.blink||0);
       p.x=clamp(p.x+p.dirX*length,35,1165);p.y=clamp(p.y+p.dirY*length,45,675);p.ghost=.55;
-      AstraObjectives.cross(g,old,p);
+      YiQiObjectives.cross(g,old,p);
       g.effect('dash',old.x,old.y,{tx:p.x,ty:p.y,color:'#ffd69c',radius:14});
       let hit=false;
       for(const e of [...g.enemies])if(segmentDistance(e,p,old)<=e.r+25&&damage(g,e,45+30*(g.up.blink||0),'dash'))hit=true;
@@ -258,5 +258,5 @@
     }
     g.drops=g.drops.filter(d=>d.life>0);
   }
-  globalThis.AstraWeapons={drive,cast,damage,hurt,update,target,wingPoint}
+  globalThis.YiQiWeapons={drive,cast,damage,hurt,update,target,wingPoint}
 })();

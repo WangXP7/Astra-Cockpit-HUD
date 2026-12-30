@@ -137,5 +137,5 @@
     c.drawImage(plate,-30+x+5*Math.cos(t*.05),-30+y+5*Math.sin(t*.1),1260,780);
     c.restore()
   }
-  globalThis.AstraSky={layer,swatches};
+  globalThis.YiQiSky={layer,swatches};
 })();

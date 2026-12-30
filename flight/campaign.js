@@ -1,4 +1,4 @@
-/* ASTRA • 返航灯链 — declarative campaign data, usable as a classic script or in Node. */
+/* YiQi • 返航灯链 — declarative campaign data, usable as a classic script or in Node. */
 (() => {
   'use strict';
   const sectors = [], missions = [];
@@ -353,5 +353,5 @@
     W('pincer','YCRQMFJ'), E('fan','RWILGA',1,'none'),
   ], 'oracle', '七号');
 
-  globalThis.AstraCampaign = { sectors, missions, rules };
+  globalThis.YiQiCampaign = { sectors, missions, rules };
 })();

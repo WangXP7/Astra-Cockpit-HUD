@@ -13,7 +13,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path');
     p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
     p.setDefaultTimeout(14000);
     await p.goto(url,{timeout:60000});
-    assert.match(await p.title(),/ASTRA/);
+    assert.match(await p.title(),/YiQi/);
     const button=selector=>p.locator(selector).click();
     const text=selector=>p.locator(selector).textContent();
     async function mode(key,value){

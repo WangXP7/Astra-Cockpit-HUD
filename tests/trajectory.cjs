@@ -10,15 +10,15 @@ globalThis.localStorage={
 for(const name of ['campaign','voyages','core','foes','weather','weapons','objectives','save']){
   require('../flight/'+name+'.js');
 }
-const {Flight,distance}=AstraCore,dt=1/60;
+const {Flight,distance}=YiQiCore,dt=1/60;
 const fresh=(id,index=0,emit=()=>{})=>{
   const g=new Flight({id,practice:true},emit);
   if(index){g.index=index;g.initStage();}
   return g;
 };
 function roundTrip(g,emit=()=>{}){
-  assert.ok(AstraSave.suspend(g));
-  const copy=AstraSave.resume(true,emit);
+  assert.ok(YiQiSave.suspend(g));
+  const copy=YiQiSave.resume(true,emit);
   assert.ok(copy);
   assert.deepEqual(copy.obj,g.obj);
   assert.deepEqual(copy.hazards,g.hazards);

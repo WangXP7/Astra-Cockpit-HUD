@@ -14,8 +14,8 @@ const base=process.argv.slice(2).find(v=>/^https?:/.test(v))||pathToFileURL(path
     p.setDefaultTimeout(14000);
     const el=(k,n)=>p.locator('[data-do="'+k+'"]'+(n!=null?'[data-id="'+n+'"]':'')).filter({visible:true}).last();
     const click=(k,n)=>el(k,n).click(),tap=(k,n)=>el(k,n).tap();
-    const snap=()=>p.evaluate(()=>AstraFlight.snapshot());
-    const read=()=>p.evaluate(()=>AstraSave.data);
+    const snap=()=>p.evaluate(()=>YiQiFlight.snapshot());
+    const read=()=>p.evaluate(()=>YiQiSave.data);
     const shot=async name=>{
       if(!process.argv.includes('--capture'))return;
       await p.waitForTimeout(300);
@@ -39,7 +39,7 @@ const base=process.argv.slice(2).find(v=>/^https?:/.test(v))||pathToFileURL(path
       }
       throw Error('Mission timed out '+JSON.stringify(await snap()))
     };
-    const factor=Number(process.env.ASTRA_TEST_SPEED||4);
+    const factor=Number(process.env.YiQi_TEST_SPEED||4);
     await p.addInitScript(n=>{
       const raf=requestAnimationFrame.bind(window),start=performance.now();
       window.requestAnimationFrame=cb=>raf(t=>cb(start+(t-start)*n))
@@ -68,10 +68,10 @@ const base=process.argv.slice(2).find(v=>/^https?:/.test(v))||pathToFileURL(path
     await b.goto(base,{timeout:60000});
     const other=k=>b.locator('[data-do="'+k+'"]').filter({visible:true}).last().click();
     await other('play');await other('start');await b.keyboard.press('r');await b.keyboard.press('p');await other('home');
-    const checkpoint=await b.evaluate(()=>AstraSave.summary(false));
+    const checkpoint=await b.evaluate(()=>YiQiSave.summary(false));
     assert.equal(checkpoint.id,1);await b.close();await p.bringToFront();
     await click('retry');assert.equal((await snap()).screen,'conflict');
-    await click('home');assert.deepEqual(await p.evaluate(()=>AstraSave.summary(false)),checkpoint);
+    await click('home');assert.deepEqual(await p.evaluate(()=>YiQiSave.summary(false)),checkpoint);
     await p.reload();
     console.log('PASS stale result blocked, new checkpoint survives',checkpoint);
     assert.deepEqual((await read()).paint,{owned:[1],active:1});assert.equal((await read()).bank,0);

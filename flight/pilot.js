@@ -1,8 +1,8 @@
-/* ASTRA flight deck – fixed simulation timestep, modal routing and controls. */
+/* YiQi flight deck – fixed simulation timestep, modal routing and controls. */
 (() => {
   'use strict';
-  const U=AstraUI,S=AstraSave,A=AstraAudio,{$}=U,{missions,rules}=AstraCampaign;
-  const display=new AstraDisplay($('view'),$('radar'),()=>S.data.settings);
+  const U=YiQiUI,S=YiQiSave,A=YiQiAudio,{$}=U,{missions,rules}=YiQiCampaign;
+  const display=new YiQiDisplay($('view'),$('radar'),()=>S.data.settings);
   const settings=()=>S.data.settings,canFly=()=>g&&!route&&['battle','jump'].includes(g.flight);
   const keys=new Set(),dt=1/60;
   let g=null,route=null,history=[],pick={id:0,index:0,practice:false,sector:0};
@@ -10,7 +10,7 @@
   let pending=null,simStart=0,stageID='',autoTimer=0,draftTime=0,smooth=0,warning='';
   const flyKey={KeyR:'scan',KeyQ:'pulse',KeyE:'shield',Space:'dash',KeyC:'drone'};
   const moves=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-  const powers=Object.keys(AstraCore.power);
+  const powers=Object.keys(YiQiCore.power);
   function clearInput(){
     keys.clear();joy=null;$('joy').hidden=true;acc=0;
   }
@@ -162,7 +162,7 @@
     // A retry creates a new Flight instance, so check the old owner before replacing it.
     if((route==='brief'?pick.mark!==S.mark(slotFor(id,practice)):changed())||
       !practice&&!missions[id].voyage&&id>S.unlocked()){conflict();return}
-    const next=new AstraCore.Flight({id,practice,difficulty,variant,tech:S.data.tech,assist:settings().assist,drill},event);
+    const next=new YiQiCore.Flight({id,practice,difficulty,variant,tech:S.data.tech,assist:settings().assist,drill},event);
     next.p.throttle=settings().throttle;next.p.power=settings().mode;
     if(index){
       if(next.mission.voyage)for(const j of [1,5])if(index>j)next.route[j]=0;
@@ -238,14 +238,14 @@
         show(type);break;
       case 'yard':show('yard',false,{...pick,paint:id!==''?n:S.data.paint.active});break;
       case 'previewPaint':{
-        if(!AstraHulls.liveries[n])return;
+        if(!YiQiHulls.liveries[n])return;
         pick.paint=n;render();break
       }
       case 'equipPaint':{
         const owned=S.finish(n).owned;
         if(S.equip(n)){
-          A.sfx(owned?'click':'level');AstraHulls.prewarm(['pilot'],{variant:settings().variant,livery:n});
-          U.toast(AstraHulls.liveries[n].name+' · 已装配')
+          A.sfx(owned?'click':'level');YiQiHulls.prewarm(['pilot'],{variant:settings().variant,livery:n});
+          U.toast(YiQiHulls.liveries[n].name+' · 已装配')
         }
         render(true);break
       }
@@ -275,7 +275,7 @@
       case 'export':{
         store();const a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([S.dump()],{type:'application/json'}));
-        a.download='ASTRA-flight-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+        a.download='YiQi-flight-'+new Date().toISOString().slice(0,10)+'.json';a.click();
         setTimeout(()=>URL.revokeObjectURL(a.href),1500);break
       }
       case 'import':$('file').value='';$('file').click();break;
@@ -333,7 +333,7 @@
     if(e.pointerId!==joy?.id)return;
     if(e.type==='pointerup'&&!joy.moved&&canFly()){
       const point=display.point(e.clientX,e.clientY);
-      const near=g.enemies.filter(f=>!f.invulnerable&&AstraCore.distance(f,point)<f.r+28).sort((a,b)=>AstraCore.distance(a,point)-AstraCore.distance(b,point))[0];
+      const near=g.enemies.filter(f=>!f.invulnerable&&YiQiCore.distance(f,point)<f.r+28).sort((a,b)=>YiQiCore.distance(a,point)-YiQiCore.distance(b,point))[0];
       if(near)g.lock(near.id)
     }
     joy=null;$('joy').hidden=true
@@ -385,7 +385,7 @@
   window.addEventListener('pagehide',suspend);
   window.addEventListener('pageshow',refresh);
   window.addEventListener('focus',refresh);
-  window.addEventListener('storage',e=>{if(e.key==='astra.beacon.state'||e.key===null)refresh()});
+  window.addEventListener('storage',e=>{if(e.key==='yiqi.beacon.state'||e.key===null)refresh()});
   window.addEventListener('blur',suspend);
   window.addEventListener('resize',()=>{clearInput();resize()});
   const observer=new ResizeObserver(()=>resize());observer.observe($('field'));
@@ -427,6 +427,6 @@
         boss:g.boss?.kind,stats:g.stats}:{}),
       profile:{bank:S.data.bank,next:S.unlocked(),volatile:S.volatile,paint:S.data.paint.active},audio:A.status()}
   }
-  globalThis.AstraFlight=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(snapshot()))});
-  A.set(settings());home();AstraHulls.prewarm();requestAnimationFrame(frame)
+  globalThis.YiQiFlight=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(snapshot()))});
+  A.set(settings());home();YiQiHulls.prewarm();requestAnimationFrame(frame)
 })();

@@ -4,9 +4,9 @@ const assert=require('node:assert/strict'),db=new Map;
 globalThis.window={};
 globalThis.localStorage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
 for(const m of ['campaign','voyages','core','weapons','foes','weather','objectives','save'])require('../flight/'+m+'.js');
-const S=AstraSave,blank=S.dump(),read=()=>JSON.parse(S.dump());
+const S=YiQiSave,blank=S.dump(),read=()=>JSON.parse(S.dump());
 function close(id,{practice=false,stars=1,t=40,score=900,variant=0,route={},difficulty='normal'}={}){
-  const g=new AstraCore.Flight({id,practice,variant,difficulty});
+  const g=new YiQiCore.Flight({id,practice,variant,difficulty});
   g.route={...route};g.index=g.mission.stages.length-1;g.initStage();
   g.time=g.t=t;g.finishStage();assert.equal(g.flight,'victory');
   g.p.hp=stars===1?20:g.p.maxHp;g.stats.hurt=48;g.topCombo=stars===3?9:2;
@@ -61,7 +61,7 @@ console.log('PASS four routes, voyage-only discovery, bad route masks');
 S.importSave(blank);
 for(let i=0;i<120;i++)assert.equal(close(i).stars,1);
 assert.equal(S.data.earned,408);assert.equal(S.data.bank,408);
-for(const k of Object.keys(AstraCore.masters)){
+for(const k of Object.keys(YiQiCore.masters)){
   for(let i=0;i<5;i++)assert(S.buy(k));
   assert.equal(S.buy(k),false)
 }

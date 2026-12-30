@@ -1,5 +1,5 @@
 'use strict';
-// node tests/modes.cjs [site-url]    ASTRA_TEST_SPEED=1 runs at normal frame time.
+// node tests/modes.cjs [site-url]    YiQi_TEST_SPEED=1 runs at normal frame time.
 // Uses one clean, non-persistent browser page. All actions go through the interface.
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
@@ -11,8 +11,8 @@ const rules=['hunt','survey','defense','rescue','siege','convoy',
   'intercept','mines','salvage','escort','capture','boss'];
 const skills={scan:'r',drone:'c',shield:'e',pulse:'q'};
 const upgrades=['fire','rate','shatter','echo','wing','relay','armor','scope','arc','wall','cell'];
-const speed=Number(process.env.ASTRA_TEST_SPEED||6);
-assert.ok(Number.isFinite(speed)&&speed>=1&&speed<=10,'ASTRA_TEST_SPEED must be between 1 and 10');
+const speed=Number(process.env.YiQi_TEST_SPEED||6);
+assert.ok(Number.isFinite(speed)&&speed>=1&&speed<=10,'YiQi_TEST_SPEED must be between 1 and 10');
 
 async function check(){
   const url=process.argv[2], server=url?null:serve(0);
@@ -25,9 +25,9 @@ async function check(){
     return touch?el.tap(options):el.click(options);
   };
   const waitScreen=screen=>p.waitForFunction(
-    name=>window.AstraFlight?.snapshot().screen===name,screen);
+    name=>window.YiQiFlight?.snapshot().screen===name,screen);
   const read=()=>p.evaluate(()=>{
-    const f=AstraFlight.snapshot();
+    const f=YiQiFlight.snapshot();
     f.ready=[...document.querySelectorAll('#skills [data-do=cast]:not(.live,.rest,.dry)')].map(b=>b.dataset.id);
     return f;
   });
@@ -83,7 +83,7 @@ async function check(){
   async function returnHome(won){
     if(rule==='hunt'||rule==='survey'){
       await use('jump');
-      await p.waitForFunction(index=>AstraFlight.snapshot().stage===index,won.stage+1);
+      await p.waitForFunction(index=>YiQiFlight.snapshot().stage===index,won.stage+1);
       // Crossing the XP threshold while aiming at pause may bring up the
       // next choice. Handle the actual panel, without forcing a covered button.
       for(let tries=0;tries<5;tries++){

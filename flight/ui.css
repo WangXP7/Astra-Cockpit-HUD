@@ -1,4 +1,4 @@
-/* ASTRA | orbital night flight */
+/* YiQi | orbital night flight */
 :root{color-scheme:dark;--bg:#030912;--ink:#eefaff;--dim:#9eb6c9;--thin:#87c6e442;--tint:#74e5f6;--warm:#ffab66;--green:#99f5c9;--panel:#091724ec;--face:"Bahnschrift","DIN Alternate","Segoe UI","Microsoft YaHei",sans-serif;--cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));font:16px/1.4 var(--face);background:var(--bg);color:var(--ink)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}

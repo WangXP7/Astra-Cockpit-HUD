@@ -13,7 +13,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
     const click=(op,n)=>p.locator('[data-do="'+op+'"]'+(n!=null?'[data-id="'+n+'"]':'')).filter({visible:true}).last().tap();
     await p.goto(root,{timeout:60000});
     const seed=await p.evaluate(()=>{
-      const file=JSON.parse(AstraSave.dump()),missions=AstraCampaign.missions;
+      const file=JSON.parse(YiQiSave.dump()),missions=YiQiCampaign.missions;
       file.profile.earned=648;file.profile.bank=606;file.profile.paint={owned:[12],active:12};
       file.profile.stats={missions:606,score:14069334,time:48196,kills:238805};
       file.profile.settings.variant=2;
@@ -65,7 +65,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
     await click('entry',119);
     assert.equal(await p.locator('#panel p.tone').count(),4);
     await click('replayEntry',119);await click('start');
-    const f=await p.evaluate(()=>AstraFlight.snapshot());
+    const f=await p.evaluate(()=>YiQiFlight.snapshot());
     assert.equal(f.id,119);assert.equal(f.slot,'voyage');assert.equal(f.profile.paint,12);
     assert.equal(f.profile.bank,606);
     console.log('completed profile',root,f.version,sizes.length*4,'layouts',JSON.stringify(errors));

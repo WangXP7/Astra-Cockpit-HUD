@@ -1,8 +1,8 @@
-/* ASTRA · 固定步长模拟。数值和输入全部采用逻辑场地坐标。 */
+/* YiQi · 固定步长模拟。数值和输入全部采用逻辑场地坐标。 */
 (() => {
   'use strict';
-  const { missions, sectors } = globalThis.AstraCampaign;
-  globalThis.AstraVoyages?.install();
+  const { missions, sectors } = globalThis.YiQiCampaign;
+  globalThis.YiQiVoyages?.install();
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const modes = {
@@ -104,22 +104,22 @@
       this.p.energy=this.p.maxEnergy;this.p.hp=Math.min(this.p.hp+12,this.p.maxHp);
       for(const k in this.p.cool)this.p.cool[k]=0;
       this.flight='battle';this.combo=0;
-      AstraObjectives.init(this);this.emit({type:'stage'});
+      YiQiObjectives.init(this);this.emit({type:'stage'});
     }
-    stageAt(i){return this.mission.voyage?AstraVoyages.stage(this,i):this.mission.stages[i]}
+    stageAt(i){return this.mission.voyage?YiQiVoyages.stage(this,i):this.mission.stages[i]}
     get fork(){return !!this.stage.choices&&this.route[this.index]===undefined}
     decide(side){
       if(this.flight!=='transit'||!this.fork)return false;
-      return AstraVoyages.decide(this,this.index,side)
+      return YiQiVoyages.decide(this,this.index,side)
     }
-    spawn(kind,x,y,extra={}) {return AstraFoes.spawn(this,kind,x,y,extra)}
+    spawn(kind,x,y,extra={}) {return YiQiFoes.spawn(this,kind,x,y,extra)}
     get range(){return (this.stage.hazard==='fog'&&this.scanLeft<=0?470:750)+(this.up.scope||0)*140}
     get boost(){return (1+.18*(this.up.fire||0)+.03*this.tech.rail)*power[this.p.power].damage}
     get weapon(){return guns[this.variant]}
     get speed(){return (153+this.p.throttle*2.45)*(1+.12*(this.up.sail||0))*power[this.p.power].speed}
     get boss(){return this.enemies.find(e=>e.boss&&e.hp>0)}
-    get objective(){return AstraObjectives.target(this)}
-    get hint(){return AstraObjectives.hint(this)}
+    get objective(){return YiQiObjectives.target(this)}
+    get hint(){return YiQiObjectives.hint(this)}
     duration(key){
       return skills[key].cd-(key==='dash'?.45*(this.up.blink||0):key==='pulse'?.5*(this.up.arc||0):0)
     }
@@ -151,7 +151,7 @@
       const i=list.findIndex(e=>e.id===this.p.lock);
       const e=id?list.find(u=>u.id===id):list[i+1];
       this.p.lock=e&&this.p.lock!==e.id?e.id:0;
-      this.sound('lock');this.notice(this.p.lock?'已锁定 · '+(e.task==='module'?AstraFoes.modules[this.boss.kind][0]:AstraFoes.names[e.kind]):'自动索敌',1.2)
+      this.sound('lock');this.notice(this.p.lock?'已锁定 · '+(e.task==='module'?YiQiFoes.modules[this.boss.kind][0]:YiQiFoes.names[e.kind]):'自动索敌',1.2)
     }
     choose(key){
       if(this.flight!=='upgrade'||!this.offer.includes(key))return false;
@@ -209,22 +209,22 @@
       }
       p.energy=Math.min(p.maxEnergy,p.energy+dt*(6.25*(1+.3*(this.up.cell||0))+.4*this.tech.reactor)*power[p.power].charge);
       if(!p.regen)p.shield=Math.min(p.maxShield,p.shield+dt*5.4*power[p.power].regen*(1+.25*(this.up.armor||0)));
-      AstraFoes.waves(this,dt);
-      AstraWeapons.drive(this,input,dt);
-      AstraFoes.update(this,dt);
-      AstraWeapons.update(this,dt);
+      YiQiFoes.waves(this,dt);
+      YiQiWeapons.drive(this,input,dt);
+      YiQiFoes.update(this,dt);
+      YiQiWeapons.update(this,dt);
       this.stats.peak=Math.max(this.stats.peak,this.enemies.length);
       this.cleared=this.sent>=this.stage.enemies.length&&this.enemies.every(e=>e.hp<=0||e.escaped)&&(this.rule!=='boss'||this.bossSent);
       if(this.obj?.ally&&this.obj.ally.hp<=0)this.fail(this.rule==='defense'?'空间站失守':'阿特拉斯号被摧毁');
       if(this.flight!=='battle')return;
-      const won=AstraObjectives.tick(this,dt);
+      const won=YiQiObjectives.tick(this,dt);
       this.enemies=this.enemies.filter(e=>e.hp>0&&!e.escaped);
       if(!this.enemies.some(e=>e.id===p.lock))p.lock=0;
       if(won)this.finishStage();else this.levelCheck();
     }
-    cast(key){return AstraWeapons.cast(this,key)}
-    damage(e,amount,method){return AstraWeapons.damage(this,e,amount,method)}
-    hurt(dmg,source,ally=false){AstraWeapons.hurt(this,dmg,source,ally)}
+    cast(key){return YiQiWeapons.cast(this,key)}
+    damage(e,amount,method){return YiQiWeapons.damage(this,e,amount,method)}
+    hurt(dmg,source,ally=false){YiQiWeapons.hurt(this,dmg,source,ally)}
     state(){
       const {emit,...plain}=this;
       return JSON.parse(JSON.stringify(plain));
@@ -304,12 +304,12 @@
   function validSpace(g){
     const foes=new Set();
     if(!list(g.enemies,96,e=>{
-      if(!radius(e)||!has(AstraFoes.names,e.kind)||!natural(e.id,g.serial)||foes.has(e.id)||!e.id||
+      if(!radius(e)||!has(YiQiFoes.names,e.kind)||!natural(e.id,g.serial)||foes.has(e.id)||!e.id||
         !fields(e,'sx sy kx ky hp max age hit cd speed size gun stun rot phase mode dashTime alert contact side offset')||
         e.hp<0||e.max<=0||e.hp>e.max||!natural(e.phase,3)||e.phase<1||e.dashTime>0&&!fields(e,'dx dy')||
         e.trait&&!['bastion','siphon','volley'].includes(e.trait)||
         e.task&&!['ordnance','runner','flag','anchor','module'].includes(e.task))return false;
-      if(e.boss&&(!has(AstraFoes.modules,e.kind)||e.kind!==g.mission.boss||g.rule!=='boss')||
+      if(e.boss&&(!has(YiQiFoes.modules,e.kind)||e.kind!==g.mission.boss||g.rule!=='boss')||
         e.task==='module'&&!fields(e,'parent port ports angle arm'))return false;
       foes.add(e.id);return true
     }))return false;
@@ -341,5 +341,5 @@
     if(k==='intercept'&&(!natural(o.limit)||!o.limit)||k==='salvage'&&!o.exit||k==='capture'&&o.link<=0)return false;
     return o.path.length===o.q&&o.groups.at(-1)===o.q&&o.groups.every((v,i)=>v>(o.groups[i-1]||0))
   }
-  globalThis.AstraCore={Flight,modes,power,guns,skills,upgrades,masters,clamp,distance,segmentDistance,links,linked};
+  globalThis.YiQiCore={Flight,modes,power,guns,skills,upgrades,masters,clamp,distance,segmentDistance,links,linked};
 })();

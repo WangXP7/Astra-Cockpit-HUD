@@ -1,8 +1,8 @@
-/* ASTRA · orchestral transport, environmental bed and interactive instrument cues.
+/* YiQi · orchestral transport, environmental bed and interactive instrument cues.
    Works under GitHub Pages subpaths and directly from a local folder. */
 (() => {
   'use strict';
-  if (window.AstraAudio) return;
+  if (window.YiQiAudio) return;
   const base = new URL('../assets/audio/', document.currentScript.src);
   const songs = ['intercept', 'eclipse', 'lance'];
   const knownScenes = new Set(['hangar', 'flight', 'boss', 'victory', 'defeat']);
@@ -91,7 +91,7 @@
   function positionOf(node) {
     return node ? Math.max(0,ctx.currentTime - node.start + node.offset) : 0;
   }
-  // file:// cannot use a cross-origin Web Audio graph. Bound local playback
+  // Local media playback uses a same-origin element and one fading tail
   // to the current element and one fading tail, even on repeated restarts.
   function discard(element) {
     element.onerror = element.ontimeupdate = null;
@@ -472,5 +472,5 @@
       voices:playing.size, error:lastError
     };
   }
-  window.AstraAudio = Object.freeze({ unlock, set, scene, pause, sfx, status, prime });
+  window.YiQiAudio = Object.freeze({ unlock, set, scene, pause, sfx, status, prime });
 })();

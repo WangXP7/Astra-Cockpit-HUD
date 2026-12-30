@@ -15,7 +15,7 @@ const sizes=[[320,568],[360,640],[375,667],[390,844],[412,915],[568,320],[640,36
     p.on('pageerror',err=>{console.error(err.message);faults.push(err.message)});
     p.on('response',r=>{if(r.status()>=400)faults.push([r.url(),r.status()])});
     const click=(action,id)=>p.locator('[data-do="'+action+'"]'+(id!=null?'[data-id="'+id+'"]':'')).filter({visible:true}).last().tap();
-    const snap=()=>p.evaluate(()=>AstraFlight.snapshot());
+    const snap=()=>p.evaluate(()=>YiQiFlight.snapshot());
     const save=name=>process.argv.includes('--capture')&&p.screenshot({path:path.resolve(__dirname,'../docs/evidence/'+name+'.jpg'),type:'jpeg',quality:91});
     async function check(group,samples=sizes){
       const issues=[];

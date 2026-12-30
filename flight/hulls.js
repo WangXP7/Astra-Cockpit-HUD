@@ -1,4 +1,4 @@
-/* ASTRA • shipyard. Original vector sculpts rasterized once per hull/surface.
+/* YiQi • shipyard. Original vector sculpts rasterized once per hull/surface.
  * Local coordinates use a 200-unit keel. The flight centre stays at (0,0). */
 (() => {
   'use strict';
@@ -957,6 +957,6 @@
     };
     requestAnimationFrame(step);return ()=>{canceled=true;};
   }
-  window.AstraHulls=Object.freeze({draw,prewarm,liveries});
+  window.YiQiHulls=Object.freeze({draw,prewarm,liveries});
 
 })();

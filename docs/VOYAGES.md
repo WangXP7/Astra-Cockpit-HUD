@@ -41,16 +41,16 @@
 
 ## 接口和存档
 
-在 [campaign.js](../flight/campaign.js) 之后加载 [voyages.js](../flight/voyages.js)，再调用一次 `AstraVoyages.install()`。重复调用不增加任务。保留主线 id 0 至 71，追加支线 id 72 至 119。每星区的 `slot` 为 6 至 9。主线与支线共享同一个任务数组。
+在 [campaign.js](../flight/campaign.js) 之后加载 [voyages.js](../flight/voyages.js)，再调用一次 `YiQiVoyages.install()`。重复调用不增加任务。保留主线 id 0 至 71，追加支线 id 72 至 119。每星区的 `slot` 为 6 至 9。主线与支线共享同一个任务数组。
 
 ```js
 // 中转页用当前段判定是否需要选择。side 取数字 0 或 1。
-const here = AstraVoyages.stage(game, game.index);
+const here = YiQiVoyages.stage(game, game.index);
 if (here.choices) {
-  const accepted = AstraVoyages.decide(game, game.index, side);
+  const accepted = YiQiVoyages.decide(game, game.index, side);
   if (!accepted) throw Error('无效路线');
 }
-const next = AstraVoyages.stage(game, game.index + 1);
+const next = YiQiVoyages.stage(game, game.index + 1);
 ```
 
 - 支线段有 `rule`、`story`、`formation`、`formations`、`hazard`、`quota`、`elite`、`enemies`、`tactic`。分岔段另有 `question` 与两个 `{name,tip}`。未选择的预览按第一项显示，实际驾驶应在分岔处停下等待选择。

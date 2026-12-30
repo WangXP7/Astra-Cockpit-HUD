@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 require('./tempo.cjs');
-const {Flight,links,linked}=AstraCore;
+const {Flight,links,linked}=YiQiCore;
 function game(build){
   const g=new Flight({id:10,variant:0});
   if(build)for(const part of links.find(l=>l.key===build).parts)g.up[part]=1;
@@ -15,7 +15,7 @@ for(const l of links){
 {
   const g=game('breach'),target=g.spawn('carrier',595,300);
   g.p.gun=0;g.stats.shots=4;
-  AstraWeapons.update(g,1/60);assert.equal(target.max-target.hp,28);
+  YiQiWeapons.update(g,1/60);assert.equal(target.max-target.hp,28);
 }
 {
   const g=game('flux');g.spawn('carrier',610,365,{elite:true});g.cast('scan');

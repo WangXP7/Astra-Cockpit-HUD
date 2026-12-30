@@ -2,7 +2,7 @@
 /* node tests/storage.cjs — browser storage in memory, no files or servers. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
-const prefix='astra.beacon.',current=prefix+'state',previous=prefix+'previous';
+const prefix='yiqi.beacon.',current=prefix+'state',previous=prefix+'previous';
 const names=['campaign','voyages','core','weapons','foes','weather','objectives','save'];
 const sources=names.map(name=>
   new vm.Script(fs.readFileSync(path.join(__dirname,'..','flight',name+'.js'),'utf8'),{filename:name+'.js'}));
@@ -21,8 +21,8 @@ function tab(db=new Map(),limit={},scripts=sources){
   };
   const env=vm.createContext({window:{},localStorage});
   for(const source of scripts)source.runInContext(env);
-  const save=env.AstraSave;
-  const game=(id=0,practice=false,config={})=>new env.AstraCore.Flight({id,practice,...config});
+  const save=env.YiQiSave;
+  const game=(id=0,practice=false,config={})=>new env.YiQiCore.Flight({id,practice,...config});
   return {db,log,save,game,env,ids:()=>ports.map(k=>save.summary(k)?.id??null)};
 }
 function advance(g,n){
@@ -100,7 +100,7 @@ function phases(){
       session=tab(session.db);v=session.save.resume('voyage');
       assert.equal(v.flight,'jump');advance(v,30);
       assert.equal(v.index,i+1);
-      assert.equal(v.rule,session.env.AstraVoyages.stage(v).rule);
+      assert.equal(v.rule,session.env.YiQiVoyages.stage(v).rule);
       if(i>=1)assert.equal(v.route[1],side);
       if(i>=5)assert.equal(v.route[5],side);
     }
@@ -144,7 +144,7 @@ function catalogue(){
   // launch position. No record, economy or game state is written to disk.
   const src=tab(),dst=tab();
   let checks=0;
-  for(const m of src.env.AstraCampaign.missions){
+  for(const m of src.env.YiQiCampaign.missions){
     for(const [index] of m.stages.entries()){
       for(let path=0;path<(m.voyage&&index>=6?4:m.voyage&&index>=2?2:1);path++){
         const g=src.game(m.id,true,{variant:index%3,drill:index%2===1});
@@ -223,7 +223,7 @@ function invalid(){
   ];
   const other=tab();
   for(const [rule,edit] of malformedTargets){
-    const mission=other.env.AstraCampaign.missions.find(m=>m.rule===rule);
+    const mission=other.env.YiQiCampaign.missions.find(m=>m.rule===rule);
     const g=other.game(mission.id,true);other.save.suspend(g);
     const d=decode(other.save.dump());edit(d.slots[1].data.obj);
     reject(encode(d),rule+' '+String(edit));
@@ -362,7 +362,7 @@ function history(){
     assert(src.save.suspend(src.game(0)));
     total++;count++;
     const types=new Set();
-    for(const m of src.env.AstraCampaign.missions){
+    for(const m of src.env.YiQiCampaign.missions){
       if(types.has(m.rule))continue;
       types.add(m.rule);
       const g=src.game(m.id,true,{variant:m.id%3});

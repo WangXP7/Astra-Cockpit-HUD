@@ -5,9 +5,9 @@ const assert = require('node:assert/strict');
 for (const script of ['campaign','core','foes','weapons','weather','objectives']) {
   require('../flight/'+script+'.js');
 }
-const { Flight, distance }=AstraCore;
-const { missions, rules }=AstraCampaign;
-const Obj=AstraObjectives;
+const { Flight, distance }=YiQiCore;
+const { missions, rules }=YiQiCampaign;
+const Obj=YiQiObjectives;
 const dt=1/60;
 function make(rule,index=0,difficulty='normal',minimumSector=0){
   const m=missions.find(m=>m.rule===rule&&m.sector>=minimumSector);

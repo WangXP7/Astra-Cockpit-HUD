@@ -1,6 +1,6 @@
 # 归航灯链 · 飞行试验记录
 
-[固定试玩](https://wangxp7.github.io/Astra-Cockpit-HUD/) · [经典驾驶舱](https://wangxp7.github.io/Astra-Cockpit-HUD/classic/) · [按标签查询发布提交](https://github.com/WangXP7/Astra-Cockpit-HUD/tags)
+[固定试玩](https://wangxp7.github.io/YiQi-Cockpit-HUD/) · [经典驾驶舱](https://wangxp7.github.io/YiQi-Cockpit-HUD/classic/) · [按标签查询发布提交](https://github.com/WangXP7/YiQi-Cockpit-HUD/tags)
 
 每轮用独立标签指向当次提交，文末的汇总表追记 Git 短哈希。模拟按每秒 60 步计算，战斗计时排除看简报、选强化、暂停、跃迁和菜单时间。Playwright 调用浏览器真实按键、鼠标或触摸接口。所有自动操作的时间单列，不能代表真人体验时长。
 
@@ -129,22 +129,22 @@ Edge 1600 × 900，白冠熔带第 62 关「逆光排雷」王牌演练，4 倍 
 
 ## 发布与验收汇总
 
-2026-12-29，独立仓库 `WangXP7/Astra-Cockpit-HUD` 使用 `main` 根目录发布。下表记录各版上线时的状态。固定地址始终展示当前版，标签保留历史源文件。GoodCase 旧站与本地原目录保持原状，独立站另有 [经典版入口](https://wangxp7.github.io/Astra-Cockpit-HUD/classic/)。
+2026-12-29，独立仓库 `WangXP7/YiQi-Cockpit-HUD` 使用 `main` 根目录发布。下表记录各版上线时的状态。固定地址始终展示当前版，标签保留历史源文件。GoodCase 旧站与本地原目录保持原状，独立站另有 [经典版入口](https://wangxp7.github.io/YiQi-Cockpit-HUD/classic/)。
 
 | 阶段 | 标签 | 提交 | 本轮重点 | 当次发布 |
 | --- | --- | --- | --- | --- |
-| 独立预览 | [v1.1.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v1.1.0) | [`62f3a4f`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/62f3a4f63e2f8b09d07714da968f47b960f44404) | 原版仪表、暂停和背景音乐 | 已上线并复测 |
-| 01 | [v2.0.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.0.0) | [`d2893e8`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/d2893e8d9f4ad82bea3d45353c7cf494a6b61637) | 战役开局与分队接敌 | 已上线并复测 |
-| 02 | [v2.1.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.1.0) | [`a686968`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/a68696882875875d63d7eea6c25f09c51c513a9a) | 主炮换靶与五组强化联动 | 已上线并复测 |
-| 03 | [v2.2.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.2.0) | [`510ddb3`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/510ddb3c0b9070a2feaceb10e46f7e7c8e14dd00) | 交叉预警与切换配乐 | 已上线并复测 |
-| 04 | [v2.3.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.3.0) | [`73c17ef`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/73c17efd805f7e5995f20a6a997493d1f36c3522) | 三类首领部件与精英机制 | 已上线并复测 |
-| 05 | [v2.4.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.4.0) | [`e2d6734`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/e2d6734c4ddacbbd4013b34571fff2b7eac0d9ee) | 十二星区与危险辨识 | 已上线并复测 |
-| 06 | [v2.5.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.5.0) | [`b7d9063`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/b7d9063f9713decbae9a2335f922fca4d15cbd90) | 十二种目标与单段演练 | 已上线并复测 |
-| 07 | [v2.6.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.6.0) | [`78d7a8f`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/78d7a8fdba61db2ce1f27376c68ac492369e0476) | 四十八篇自由航程与分岔 | 已上线并复测 |
-| 08 | [v2.7.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.7.0) | [`faf692e`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/faf692e9b20935140f8a437d4673dbffad99e822) | 战术指引、相移与触控 | 已上线并复测 |
-| 09 | [v2.8.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.8.0) | [`9868adb`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/9868adb0a41a212a6c02db8d2b76b2402e07e749) | 备用存档与节能渲染 | 已上线并复测 |
-| 10 | [v2.9.0](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.9.0) | [`b1907eb`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/b1907eb0455b05fc8cb9980527d7c4b19768c042) | 星区涂装、航行日志和重试保护 | 已上线并复测 |
-| 验收修补 | [v2.9.1](https://github.com/WangXP7/Astra-Cockpit-HUD/tree/v2.9.1) | [`76219f1`](https://github.com/WangXP7/Astra-Cockpit-HUD/commit/76219f1a1da8f9f192f0929bac9f49d7ea14d636) | 满进度小屏排版 | 已上线并复测 |
+| 独立预览 | [v1.1.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v1.1.0) | [`62f3a4f`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/62f3a4f63e2f8b09d07714da968f47b960f44404) | 原版仪表、暂停和背景音乐 | 已上线并复测 |
+| 01 | [v2.0.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.0.0) | [`d2893e8`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/d2893e8d9f4ad82bea3d45353c7cf494a6b61637) | 战役开局与分队接敌 | 已上线并复测 |
+| 02 | [v2.1.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.1.0) | [`a686968`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/a68696882875875d63d7eea6c25f09c51c513a9a) | 主炮换靶与五组强化联动 | 已上线并复测 |
+| 03 | [v2.2.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.2.0) | [`510ddb3`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/510ddb3c0b9070a2feaceb10e46f7e7c8e14dd00) | 交叉预警与切换配乐 | 已上线并复测 |
+| 04 | [v2.3.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.3.0) | [`73c17ef`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/73c17efd805f7e5995f20a6a997493d1f36c3522) | 三类首领部件与精英机制 | 已上线并复测 |
+| 05 | [v2.4.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.4.0) | [`e2d6734`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/e2d6734c4ddacbbd4013b34571fff2b7eac0d9ee) | 十二星区与危险辨识 | 已上线并复测 |
+| 06 | [v2.5.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.5.0) | [`b7d9063`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/b7d9063f9713decbae9a2335f922fca4d15cbd90) | 十二种目标与单段演练 | 已上线并复测 |
+| 07 | [v2.6.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.6.0) | [`78d7a8f`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/78d7a8fdba61db2ce1f27376c68ac492369e0476) | 四十八篇自由航程与分岔 | 已上线并复测 |
+| 08 | [v2.7.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.7.0) | [`faf692e`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/faf692e9b20935140f8a437d4673dbffad99e822) | 战术指引、相移与触控 | 已上线并复测 |
+| 09 | [v2.8.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.8.0) | [`9868adb`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/9868adb0a41a212a6c02db8d2b76b2402e07e749) | 备用存档与节能渲染 | 已上线并复测 |
+| 10 | [v2.9.0](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.9.0) | [`b1907eb`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/b1907eb0455b05fc8cb9980527d7c4b19768c042) | 星区涂装、航行日志和重试保护 | 已上线并复测 |
+| 验收修补 | [v2.9.1](https://github.com/WangXP7/YiQi-Cockpit-HUD/tree/v2.9.1) | [`76219f1`](https://github.com/WangXP7/YiQi-Cockpit-HUD/commit/76219f1a1da8f9f192f0929bac9f49d7ea14d636) | 满进度小屏排版 | 已上线并复测 |
 
 ### 公网十二种任务
 

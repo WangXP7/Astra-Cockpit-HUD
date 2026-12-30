@@ -4,9 +4,9 @@ const root=path.resolve(__dirname,'..');
 const url='http://127.0.0.1:4187/';
 async function check(){
   try{
-    const response=await fetch(url+'__astra_health',{signal:AbortSignal.timeout(900)});
+    const response=await fetch(url+'__yiqi_health',{signal:AbortSignal.timeout(900)});
     const {app,root:folder}=await response.json();
-    return app==='ASTRA-flight'&&root===folder
+    return app==='YiQi-flight'&&root===folder
   }catch{return false}
 }
 (async()=>{

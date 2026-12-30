@@ -1,4 +1,4 @@
-# ASTRA · 驾驶舱声音设计
+# YiQi · 驾驶舱声音设计
 
 五首器乐曲均使用内置 Sound 独立生成。音乐从机库的圆号和竖琴开始，穿过三段节奏各异的追击，在首领现身时转入低音铜管和定音鼓。没有采样已有作品。运行时只需 `assets/audio/` 内的五个文件和 `flight/audio.js`。
 
@@ -14,7 +14,7 @@
 
 ## 固定站点验收
 
-2026-12-29 使用 Edge 151 和 `node tests/music-browser.cjs https://wangxp7.github.io/Astra-Cockpit-HUD/`。v2.9.0 的五个请求均返回 HTTP 200。由实际界面从机库出发，进入第 1、2、3 星区和一次首领战。核对曲名、时长与播放进度后，从浏览器独立音乐总线取样。
+2026-12-29 使用 Edge 151 和 `node tests/music-browser.cjs https://wangxp7.github.io/YiQi-Cockpit-HUD/`。v2.9.0 的五个请求均返回 HTTP 200。由实际界面从机库出发，进入第 1、2、3 星区和一次首领战。核对曲名、时长与播放进度后，从浏览器独立音乐总线取样。
 
 | 场景 | 曲目 | 播放位置（秒） | 音乐 RMS | 取消静音或暂停后 RMS |
 | --- | --- | ---: | ---: | ---: |
@@ -28,7 +28,7 @@
 
 ## 接入
 
-页面加载经典脚本，在首次点击、轻触或按键事件中调用 `AstraAudio.unlock()`。曲目地址相对脚本解析，支持站点子目录和直接打开本地 HTML。
+页面加载经典脚本，在首次点击、轻触或按键事件中调用 `YiQiAudio.unlock()`。曲目地址相对脚本解析，支持站点子目录和直接打开本地 HTML。
 
 - `set({music, fx, mute})` 允许只传改动项。两个音量均为 0 到 1，界面、武器、警报和反应堆底噪共用 fx。
 - `scene(name, sector)` 接受 hangar、flight、boss、victory、defeat。sector 从 0 到 11。场景重复通知不会把当前曲目拉回开头。

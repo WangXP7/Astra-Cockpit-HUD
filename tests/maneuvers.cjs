@@ -1,9 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict');
 require('./tempo.cjs');
-const {Flight}=AstraCore,O=AstraObjectives;
+const {Flight}=YiQiCore,O=YiQiObjectives;
 function create(rule){
-  const mission=AstraCampaign.missions.find(m=>m.rule===rule);
+  const mission=YiQiCampaign.missions.find(m=>m.rule===rule);
   return new Flight({id:mission.id,practice:true,drill:true});
 }
 function center(g,p){g.p.x=p.x;g.p.y=p.y}

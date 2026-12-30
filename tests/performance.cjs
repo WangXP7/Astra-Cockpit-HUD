@@ -31,7 +31,7 @@ if(tags.length>1)for(const name of testFiles)historical.set(name,execFileSync('g
       });
       const cdp=await p.context().newCDPSession(p);
       const click=(k,v='')=>p.locator('[data-do="'+k+'"]'+(v!==''?'[data-id="'+v+'"]':'')).filter({visible:true}).last().click();
-      const snap=()=>p.evaluate(()=>AstraFlight.snapshot());
+      const snap=()=>p.evaluate(()=>YiQiFlight.snapshot());
       await p.goto(root);await click('sim');await click('simMap');await click('sector',10);
       await click('select',61);await click('difficulty','ace');
       await p.waitForTimeout(500);

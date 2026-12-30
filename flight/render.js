@@ -1,7 +1,7 @@
 /* Cockpit exterior and flight instruments. Logical playfield 1200 x 720. */
 (() => {
   'use strict';
-  const {clamp}=AstraCore,H=AstraHulls,arc=Math.PI*2;
+  const {clamp}=YiQiCore,H=YiQiHulls,arc=Math.PI*2;
   const palettes=[
     ['#85ddff','#1c4964','deep-space'],['#ffbb7a','#58200f','ember'],['#c7a8fc','#492a68','rift'],
     ['#ff9d83','#622d3a','rift'],['#bee5ce','#154d59','deep-space'],['#90ecff','#164161','ice']
@@ -95,7 +95,7 @@
         c.restore()
       }
       c.fillStyle=dark+'2a';c.fillRect(0,0,1200,720);
-      AstraSky.layer(c,g,this.prefs(),this.small,compact);
+      YiQiSky.layer(c,g,this.prefs(),this.small,compact);
       if(!this.edge){
         const shade=c.createRadialGradient(600,360,90,600,360,745);
         shade.addColorStop(0,'#01081625');shade.addColorStop(.7,'#00071317');shade.addColorStop(1,'#01020b80');
@@ -215,7 +215,7 @@
       let imminent=Infinity,kind='',danger;
       for(const a of g.threats){
         const d=a.type==='blast'?Math.hypot(p.x-a.tx,p.y-a.ty):
-          AstraCore.segmentDistance(p,a,{x:a.tx,y:a.ty});
+          YiQiCore.segmentDistance(p,a,{x:a.tx,y:a.ty});
         if(d<=a.width+p.r+3&&a.time<imminent){danger=a;imminent=a.time;kind=a.type==='rush'?'冲撞':a.label||(a.type==='beam'?'射线':'爆破')}
       }
       if(!danger||p.barrier>imminent||p.ghost>imminent)return;
@@ -243,7 +243,7 @@
     ships(g){
       const c=this.c,p=g.p,t=g.t,compact=this.slow||this.prefs().density==='low';
       const a=g.obj?.ally;
-      if(a)H.draw(c,a.kind,a.x,a.y,a.kind==='station'?127:90,a.kind==='station'?t*.14:0,t,{thrust:.43,shield:p.barrier>0&&AstraCore.distance(a,p)<226});
+      if(a)H.draw(c,a.kind,a.x,a.y,a.kind==='station'?127:90,a.kind==='station'?t*.14:0,t,{thrust:.43,shield:p.barrier>0&&YiQiCore.distance(a,p)<226});
       for(const d of g.drops){
         const color=d.kind==='cell'?'#ffca68':'#8dffbc';
         glow(c,d.x,d.y,30,color);circle(c,d.x,d.y,12,'#102d3f',color,2);
@@ -266,7 +266,7 @@
         if(e.hp<=0||e.escaped)continue;
         if(e.trait==='siphon'&&!g.scanLeft){
           c.save();c.setLineDash([20,13]);circle(c,e.x,e.y,236,'#c65ce609','#fca3ff88',2);c.restore();
-          if(AstraCore.distance(e,p)<236&&p.barrier<=0)path(c,[[e.x,e.y],[p.x,p.y]],'#d67bf7db',3)
+          if(YiQiCore.distance(e,p)<236&&p.barrier<=0)path(c,[[e.x,e.y],[p.x,p.y]],'#d67bf7db',3)
         }
         if(e.trait==='bastion'&&!g.scanLeft)circle(c,e.x,e.y,e.r+10,'#4da4ff17','#91cafa',2.8);
         if(e.trait==='volley'){
@@ -289,7 +289,7 @@
       }
       if(p.drones>0){
         for(let i=0;i<=(g.up.wing||0);i++){
-          const o=AstraWeapons.wingPoint(g,i);
+          const o=YiQiWeapons.wingPoint(g,i);
           H.draw(c,'drone',o.x,o.y,29,0,t,{thrust:.45})
         }
       }
@@ -304,7 +304,7 @@
         const bank=clamp(p.vx/340,-1,1);
         const extra=this.small?1.11:1;
         if(p.ghost>.1)circle(c,p.x,p.y,39*extra,'#adfcff0a','#beffff95',1.8);
-        H.draw(c,'pilot',p.x,p.y,67*extra,bank*.23,t,{variant:g.variant,livery:AstraSave.data.paint.active,thrust:.38+p.throttle/195,hit:p.hit*2.25,bank});
+        H.draw(c,'pilot',p.x,p.y,67*extra,bank*.23,t,{variant:g.variant,livery:YiQiSave.data.paint.active,thrust:.38+p.throttle/195,hit:p.hit*2.25,bank});
         circle(c,p.x,p.y,4,'#d9ffff','#061a22',1.4);
         for(const side of [-1,1])path(c,[[p.x+side*28,p.y+8],[p.x+side*36,p.y+8],[p.x+side*42,p.y+3]],'#95f5ff',2)
       }
@@ -391,7 +391,7 @@
       if(s>.02){c.translate(s*Math.cos(t*151),s*Math.sin(t*103));this.shake*=Math.exp(-12*dt)}
       this.space(g);
       c.beginPath();c.rect(0,0,1200,720);c.clip();
-      AstraObjectives.draw(c,g,this.small,this.portrait,this.scale);
+      YiQiObjectives.draw(c,g,this.small,this.portrait,this.scale);
       this.telegraphs(g);this.ships(g);this.effects(dt);this.shots(g);this.alerts(g);
       // Keep the collision core legible through overlapping impact glows.
       if(g.p.hp>0){
@@ -414,5 +414,5 @@
       if(redrawRadar&&this.radarOn)this.radar(g)
     }
   }
-  globalThis.AstraDisplay=Display;
+  globalThis.YiQiDisplay=Display;
 })();

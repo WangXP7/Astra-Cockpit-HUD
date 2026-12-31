@@ -61,7 +61,7 @@
       g.effect('ring',goal.x,goal.y,{color:'#8deeff',radius:95});g.sound('chain',goal.x);
       for(const e of [...g.enemies])if(distance(e,goal)<=95+e.r)damage(g,e,28,'salvo');
     }
-    g.sound('shot',p.x)
+    g.sound(g.variant===1?'lanceShot':g.variant===2?'missileShot':'shot',p.x)
   }
   function hitChain(g,e,amount){
     let next=e;const done=new Set([e.id]);let count=0;
@@ -143,8 +143,11 @@
     }
     const wasShielded=p.shield>0,loss=Math.max(0,val-p.shield);p.shield=Math.max(0,p.shield-val);
     p.hp=Math.max(0,p.hp-loss);p.hit=.36;p.regen=3.5;g.danger=.42;
-    g.stats.hurt+=val;g.sound('hurt',p.x);g.effect('hurt',p.x,p.y,{amount:val,color:loss?'#ff784a':'#55d4ff',hull:loss>0});
-    if(wasShielded&&p.shield<=0)g.notice('护盾耗尽 · 使用屏障',1.35);
+    g.stats.hurt+=val;
+    const broken=wasShielded&&p.shield<=0;
+    g.sound(broken?'shieldBreak':loss?'hurt':'shieldHit',p.x);
+    g.effect('hurt',p.x,p.y,{amount:val,color:loss?'#ff784a':'#55d4ff',hull:loss>0});
+    if(broken)g.notice('护盾耗尽 · 使用屏障',1.35);
     if(p.hp<=0)g.fail(src+'击穿船体');
   }
   function arc(g,r,dmg,mini=false){

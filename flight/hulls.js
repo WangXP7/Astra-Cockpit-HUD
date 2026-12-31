@@ -252,67 +252,69 @@
     const trim=livery?finish.trim:accents[palette];
     const {path,plate,line,grad,rect,glow}=p;
     const white=finish.color;
-    path('M0 -99L16 -35L37 5L84 33L91 76L51 70L36 86L0 78L-36 86L-51 70L-91 76L-84 33L-37 5L-16 -35Z',ink,ink,2);
+    // Two forward-swept blades frame the intake slots. The black gaps are open
+    // space, so the interceptor's outline still reads at the smallest HUD scale.
     pair(ctx, ({path,line,plate,pin,rect,nozzle,grad,fins,glow,sign})=>{
       const coat=livery===10&&sign===1?'#ee503b':white;
-      const light=livery===10&&sign===1?'#ffb6a0':finish.light;
-      const wing='M15 -32L37 -16L87 21L96 48L96 62L84 55L49 36L24 15Z';
-      const flap='M48 36L89 62L85 71L55 55Z';
-      const shoulder='M18 -12L29 -23L40 1L44 41L36 54L27 38L19 41Z';
-      // Spar arm, leading edge and trim tabs.
-      plate('M12 -28L27 -14L94 32L97 74L85 83L44 73L32 66L13 28Z',livery?alloy(coat,.38):'#455966',29,8,87,73,2);
-      plate(wing,coat,27,-31,56,46);
+      const light=livery===10&&sign===1?'#ffb6a0':livery?finish.light:aqua;
+      const bone=pale(coat,.77), cooled=alloy(coat,.65);
+      const wing='M106 -62L98 -30L99 7L86 34L67 53L53 67L52 44L38 32L35 12L66 -11Z';
+      const flap='M40 41L57 49L87 31L96 38L82 65L56 83L44 75Z';
+      const shoulder='M15 -41L31 -58L34 -35L42 -18L46 27L38 42L23 37L18 19Z';
+      plate('M108 -67L104 -38L106 1L96 36L98 44L85 71L55 90L43 86L31 62L22 55L27 26L23 7L63 -18Z',
+        '#233747',22,-34,104,52,2.7);
+      plate(wing,coat,31,-30,101,29,2.3,.82);
+      path('M103 -55L99 -27L70 1L42 19L38 12L67 -10Z',
+        grad(43,11,101,-42,bone,coat,alloy(coat,.18),bone),ink,.75);
+      path('M98 -27L96 8L83 32L58 51L48 44L42 27L73 9Z',
+        grad(40,20,92,13,cooled,alloy(coat,.28),coat,alloy(coat,.15)),ink,1.9);
+      path('M88 16L82 32L61 48L64 37L78 25Z',ink);
+      for(let i=0;i<4;i++){
+        const a=i*4;line('M'+(67+a)+' '+(39-a*.65)+'l3 -5',pale(coat,.44),1.1);
+      }
       if(livery){
-        path('M36 -13L86 22L92 34L46 12Z',grad(40,-8,87,43,pale(coat,.32),coat,alloy(coat,.13)));
-        path('M34 -16L90 25L92 30L32 -10Z',pale(coat,.46));
         markings(ctx,livery,sign,'wing',wing,coat,trim);
       }else{
-        path('M36 -13L86 22L92 34L46 12Z',grad(40,-8,87,43,'#ede9dd','#c6c4bb','#9da9af'));
-        path('M34 -16L90 25L92 30L32 -10Z','#fff0d4');
-        path('M43 -5L55 3L89 54L74 48Z',grad(44,0,77,45,pale(trim,.12),trim,alloy(trim,.15)));
-        line('M43 -4L74 47M57 6L85 49','#ffb668',.75);
+        path('M91 -29L86 -8L49 24L44 19L67 1Z',
+          grad(56,12,90,-19,pale(trim,.36),trim,alloy(trim,.09)),ink,.8);
+        path('M96 -37L93 -26L84 -18L86 -29Z',trim,ink,.65);
       }
-      line('M50 -1L54 9L48 15L47 26M73 13L80 30L77 34L83 43M43 15L88 44',ink+'90',.62);
-      line('M50 0L54 10M43 16L80 41',white+'91',.52);
-      path('M44 32L94 61L85 78L61 66L47 57Z',grad(52,29,82,76,'#1d344c',steel,'#354a61'),ink,1.5);
-      path(flap,livery?alloy(coat,sign<0?.07:.17):sign<0?'#dbdac9':'#b0bab8',ink,1);
+      // Wide steel cuts and edge lighting carry the facets through downsampling.
+      line('M105 -60L97 -27L98 9L85 33L66 50',ink,4.9);
+      line('M104 -60L97 -27L98 9L85 33L66 50',bone,1.9);
+      line('M102 -36L98 -23M98 -14L99 2L92 19',pale(light,.55),2.85);
+      line('M74 8L68 19L54 26M84 22L80 33L69 42',ink,1.4);
+      glow(97,-12,10,light,.65);
+      plate(flap,coat,42,45,88,66,2.25,.72);
+      path('M49 67L65 66L84 49L88 51L79 66L56 80L47 73Z',alloy(coat,.47));
       if(livery)markings(ctx,livery,sign,'flap',flap,coat,trim);
-      line('M64 47L68 61M77 56L79 67',dark,.9);
-      if(!livery)path('M69 49L79 55L83 68L74 65Z',alloy(trim,.12));
-      line('M51 46L60 53L62 58M65 57L68 65M66 67L74 72',ink,.6);
-      line('M81 40L85 44L88 45',dark,.55);
-      for(let b=0;b<7;b++)pin(59+b*4.65,8.5+b*3.14,.54);
-      path('M85 24L93 28L99 72L95 82L87 72Z',grad(86,35,98,32,coat,livery?pale(coat,.2):'#a1b2b8',dark),ink,1.5);
-      if(livery){
-        line('M92 52L96 71',light,3.2);
-        line('M92 52L96 71',pale(light,.72),1.3);glow(94,64,8,light,.64);
-        if(livery===8)line('M35 -13L84 22M89 31L93 54M52 69L83 79',pale(trim,.53),1.42);
-      }else{
-        line('M95 61L97 71',gold,1.55);glow(95,65,5,'#ffc777',.6);
-      }
-      pin(54,44);pin(82,63);
-      // Cooled engine recess, nacelle shielding, swept vertical stabilizer.
-      nozzle(28,98.5,29,30,'#38beff');
-      plate('M16 0L32 -8L44 16L46 61L40 78L17 78L12 63Z','#435972',13,19,44,20);
-      rect(17,51,20,14,ink);fins(18,52,18,4,3,0,steel);
-      plate(shoulder,coat,16,-10,41,-6);
+      else path('M50 51L60 54L87 36L90 40L65 62L56 62Z',trim,ink,.7);
+      line('M48 68L55 77L78 63L90 47',pale(coat,.64),1.7);
+      line('M52 74L59 72M63 71L71 65M77 61L84 54',pale(light,.35),2.35);
+      pin(55,60,1.35);pin(85,44,1.15);
+      // Intake lip, ceramic cowl, recessed turbine and vectored thrust petals.
+      nozzle(28,98.5,31,29,'#38beff');
+      plate('M13 -20L28 -36L40 -23L48 20L48 53L41 84L35 94H20L12 79L10 43Z',
+        '#4c6580',8,3,48,17,2.65,.69);
+      plate(shoulder,coat,15,-27,42,17,1.85,.84);
+      path('M31 -53L34 -33L37 -26L42 -3L35 -13L25 -21L22 -26Z',bone);
       if(livery)markings(ctx,livery,sign,'shoulder',shoulder,coat,trim);
-      else path('M29 -21L35 0L34 31L29 39L26 15Z',grad(27,-15,37,8,'#d5cec1','#878984'));
-      line('M24 -15L29 0L35 4L38 21L34 26M22 3L27 23L34 30','#5f6468',.48);
-      if(!livery)path('M24 -5L32 -6L36 2L28 2Z',trim);
-      path('M21 12L29 17L35 30L33 38L27 36L21 22Z',dark);
-      rect(25,20,3,4,'#526369');rect(28,23,3,6,'#75888c');
-      line('M21 10L30 16L33 23',white,.65);
-      line('M22 6H24M23 8H26M31 9H35','#253142',.46);pin(35,16,.67);
-      path('M37 40L40 8L49 51L43 81L38 77L35 57Z',grad(35,40,47,40,coat,livery?alloy(coat,.25):'#4e697f',ink),ink,1);
-      line('M41 22L45 56L42 71',pale(coat,.67),1.3);
-      line('M18 33L21 44L31 52',aqua,1.5);glow(25,48,7,aqua,.45);
-      plate('M17 44L32 45L38 67L38 81H18L15 73Z','#445160',15,49,40,82,.85);
-      path('M15 55L35 56L40 67L38 84H17L13 74Z',grad(14,61,39,61,'#657282','#1b2734','#091424','#47566c'),ink,1);
-      path('M17 56H32L36 60H20Z',trim);
-      rect(20,64,14,12,ink);fins(21,65,12,5,2.2,0,'#4f6979');
-      rect(16,80,22,3,trim);pin(19,72,.8);pin(35,73,.8);
-      line('M14 68V80M39 68V81M21 86H32','#d3dfec',.65);
+      else path('M24 -32L30 -39L33 -32L32 -19L27 -26L24 -13L19 -13Z',trim,ink,.7);
+      path('M18 -16L27 -8L38 5L40 26L34 44L21 39L13 26L14 5Z',
+        grad(15,-5,39,28,'#152b3c','#040b13','#072039','#123a5b'),ink,1.85);
+      line('M18 -13L27 -4L37 8L39 25L33 40',pale(coat,.56),1.7);
+      line('M17 4L16 24L22 33L31 36',alloy(aqua,.28),4.8);
+      line('M17 4L16 24L22 33L31 36',pale(aqua,.52),1.55);
+      glow(21,27,11,aqua,.52);
+      fins(43,35,5,5,5,.34,coat);
+      path('M17 48L28 46L39 50L45 63L38 84L18 84L12 65Z',
+        grad(12,68,44,68,ink,'#698291','#102738','#355670',ink),ink,1.7);
+      path('M21 56L35 55L40 67L34 76H23L18 67Z',ink,pale(light,.37),1.45);
+      line('M23 62L28 59L33 62M23 68L28 65L33 68M23 74L28 71L33 74',light,1.9);
+      line('M17 48L15 60L17 74M38 80L41 68',bone,1.3);
+      path('M20 82H36L39 88L34 92H22L17 88Z',alloy(coat,.28),ink,.9);
+      line('M20 87H36',pale(aqua,.66),2.3);
+      glow(28,84,13,aqua,.54);
       // The same wing mounts carry three different silhouettes.
       if (v===0){
         plate('M53 28L54 -12L58 -39L64 -43L68 -39L67 -10L72 30L64 49L57 45Z','#526573',53,3,70,1,1.3);
@@ -341,23 +343,25 @@
       }
     });
     path('M-13 72L0 70L13 72L10 87H-10Z',dark,ink,1.7);p.fins(-7,77,14,4,2.4);
-    plate('M0 -99L11 -63L16 -28L22 8L16 71L6 83H-6L-16 71L-22 8L-16 -28L-11 -63Z',white,-23,-11,20,-11,2.1);
-    path('M0 -98L-3 -61L-8 -44L-14 -12L-5 -19L0 -51Z',livery?pale(white,.54):'#fffdf0');
-    path('M0 -98L5 -60L11 -20L6 -20L1 -53Z',livery===10?'#ee503b':alloy(white,.2));
-    if(livery===8)line('M-13 -46L0 -96L13 -46',pale(trim,.5),1.5);
-    line('M0 -94V-68M-6 -64H6M-6 -58H6',dark,.7);
-    line('M-3 -66L0 -82L3 -66',trim,1.3);
-    line('M-2 -77L-4 -71L-4 -64M2 -77L4 -71L4 -64','#57585b',.5);
-    p.pin(0,-61,.7);
-    // Blue canopy and laminated glass reflections.
-    plate('M0 -58Q-15 -37 -15 5L-8 23L0 27L8 23L15 5Q15 -37 0 -58Z',steel,-16,-30,15,4,1.5);
-    path('M0 -52Q-13 -29 -12 2L-7 15L7 15L12 2Q13 -29 0 -52Z',grad(-12,-39,13,-6,'#a4d2ea','#274460','#14293e','#07131f','#194d67'),ink,1.8);
-    path('M0 -49Q-9 -33 -10 -12L-7 -17L-1 -30Z','#c6f9fe39');
-    line('M-7 -31L0 -35L7 -31M-10 -19L0 -26L10 -19M0 -52V-35','#17202d',1.45);
-    line('M-7 -30L0 -34L6 -31M-10 -18L0 -25L7 -20','#cbbd98',.47);
-    line('M-10 1Q-10 -23 -2 -42M-7 -29L-2 -41',pale(aqua,.59),1.4);
-    line('M-10 -8Q0 -18 10 -8M-11 1L-4 8H4L11 1',dark,1.1);
-    line('M-7 16H7',col,2);glow(0,17,10,col,.35);
+    plate('M0 -105L10 -85L13 -58L22 -19L22 20L15 72L6 84H-6L-15 72L-22 20L-22 -19L-13 -58L-10 -85Z',
+      white,-23,-31,20,-9,2.2,.88);
+    path('M0 -103L-5 -82L-8 -53L-17 -18L-8 -24L1 -63Z',
+      grad(-14,-46,5,-60,pale(white,.73),white,pale(white,.77)));
+    path('M0 -103L10 -80L13 -57L18 -31L7 -49L3 -75Z',livery===10?'#ee503b':alloy(white,.26));
+    line('M0 -99L-1 -78L-5 -58M-17 -19L-20 13M18 -20L20 13',pale(white,.8),1.5);
+    path('M0 -93L3 -85L2 -63H-2L-3 -85Z',ink);
+    line('M0 -88V-70',pale(livery?finish.light:col,.66),1.7);
+    // Obsidian glass and an inset aqua reflection, consistent across the liveries.
+    plate('M0 -57L13 -35L17 -5L13 17L7 27H-7L-13 17L-17 -5L-13 -35Z',
+      '#627e93',-15,-27,16,-4,2.15,.82);
+    path('M0 -50L10 -32L13 -5L10 13L4 18H-4L-10 13L-13 -5L-10 -32Z',
+      grad(-12,-44,11,12,'#ddfcff','#4cadd2','#164a77','#061324','#157e9c'),ink,1.85);
+    path('M-2 -44L-8 -30L-10 -7L-5 -14L3 -36Z','#e7feff72');
+    path('M4 -34L9 -19L11 -2L6 9L10 -6Z','#4bdfff75');
+    line('M-9 -25L0 -31L9 -25M-11 -10L0 -21L11 -10M0 -51V-32',ink,1.8);
+    line('M-10 -22L0 -30L8 -25M-12 -6L0 -19L9 -12','#a5efff8a',.8);
+    line('M-10 5L-7 12L0 14L7 12L10 5','#3e88b6',1);
+    line('M-8 19H8',ink,5.2);line('M-7 19H7',pale(col,.61),2.6);glow(0,19,9,col,.47);
     path('M-11 24L0 29L11 24L9 65L0 82L-9 65Z',grad(-12,37,11,37,steel,dark,'#354e64'),ink,1);
     if(livery)insignia(ctx,livery,white,trim);
     else{
@@ -444,37 +448,73 @@
       dot(0,0,53,'#442638',ink,5);core(0,0,46,c,8);return;
     }
     if(k==='scout'){
-      pair(ctx,({plate,path,line,nozzle,glow})=>{
-        plate('M13 -19L41 -51L72 -49L99 13L95 69L67 49L58 22L17 42Z','#891c1f',16,-28,95,33,4);
-        plate('M19 -14L50 -47L69 -43L91 20L76 39L63 8L21 16Z','#fc6a34',35,-26,76,42,2.5);
-        path('M36 -23L61 -31L69 1L58 -2Z',ink);line('M48 -24L63 -11',pale(c,.67),3.5);
-        nozzle(57,61,22,29,c);glow(80,20,18,c,.7);
+      // Wide fork with a high-contrast pair of hot vents, visible at 26px.
+      pair(ctx,({plate,path,line,nozzle,glow,grad})=>{
+        nozzle(57,61,22,29,c);
+        plate('M12 -23L43 -32L82 -71L100 -37L90 23L73 59L57 65L39 37L18 42Z',
+          '#753135',25,-36,89,33,3.3,.79);
+        plate('M36 -28L82 -67L88 -45L74 -18L45 6L22 3Z',
+          '#e44a26',29,-17,80,-36,2.8,.91);
+        path('M89 -45L94 -27L80 26L63 49L55 52L47 25L59 7Z',
+          grad(51,5,82,28,'#573b47','#1b1426','#322138','#96665b'),ink,3);
+        path('M61 26L72 5L80 -3L75 20L66 35Z',c,ink,1.4);
+        line('M63 28L73 11L78 4',pale(c,.78),3.4);
+        line('M82 -64L76 -48L52 -28L43 -22',pale(c,.67),3.1);
+        line('M79 29L73 41L62 52',steel,2.55);
+        glow(70,21,17,c,.68);
       });
-      plate('M0 -86L32 -35L45 28L18 60H-18L-45 28L-32 -35Z','#d8452e',-31,-34,39,-17,4);
-      path('M0 -81L-14 -15L0 -34L14 -15Z','#ffc896');
-      path('M-35 -13L0 5L35 -13L23 8L0 24L-23 8Z',ink);
-      line('M-29 -7L0 9L29 -7','#fff79e',5);glow(0,8,32,gold,.84);p.nozzle(0,78,27,29,c);return;
+      plate('M0 -87L21 -60L40 -17L43 20L21 61L0 73L-21 61L-43 20L-40 -17L-21 -60Z',
+        '#c7412d',-33,-34,37,-16,3.5,.86);
+      path('M0 -79L17 -53L14 -28L0 -41L-14 -28L-17 -53Z',dark,ink,1.6);
+      line('M0 -77L-14 -53L-10 -35','#f39c73',3.2);
+      path('M-37 -13L0 4L37 -13L27 12L0 25L-27 12Z',ink);
+      line('M-31 -8L-24 1L0 13L24 1L31 -8','#fff79e',4.7);glow(0,8,29,gold,.68);
+      line('M-18 33L0 47L18 33M-10 49L0 58L10 49','#69313b',4);
+      p.nozzle(0,78,27,29,c);return;
     }
     if(k==='lancer'){
-      pair(ctx,({plate,line,nozzle,fins,glow})=>{
-        plate('M12 2L43 -52L37 21L51 74L38 97L13 57Z','#c04527',13,-22,45,10,2.6);
-        line('M25 3L37 -34L30 18L40 60','#ffc676',3);fins(32,54,12,4,4,-.23);
-        nozzle(22,85,15,29,c);glow(34,-27,13,c,.5);
+      pair(ctx,({plate,path,line,nozzle,fins,glow})=>{
+        nozzle(22,85,17,29,c);
+        plate('M12 -11L26 -21L43 -68L46 -37L36 13L55 51L50 72L39 88L18 65L11 39Z',
+          '#542836',12,-14,44,10,3.25,.83);
+        plate('M20 5L42 -59L40 -20L30 17L41 46L35 61L21 40Z',
+          '#e45533',16,12,42,15,2.5,.89);
+        path('M26 42L38 53L44 66L38 79L19 58Z',ink);
+        line('M31 48L41 61L40 69',pale(c,.49),2.5);
+        line('M39 -49L32 -20L24 1','#ffc676',3.6);fins(25,39,15,4,4,-.43);
+        glow(31,-21,14,c,.55);
       });
-      plate('M0 -99L12 -47L25 -5L19 40L0 77L-19 40L-25 -5L-12 -47Z','#d95334',-19,-50,22,-37,2.4);
-      path('M0 -96L-5 -22L0 -10L5 -22Z','#ffffe1');line('M0 -80V0','#ffd277',3);
-      path('M-18 9L0 -15L18 9L0 41Z',ink);path('M-11 9L0 -6L11 9L0 30Z',pale(c,.54));glow(0,9,28,c,.8);return;
+      plate('M0 -104L15 -65L18 -39L24 -12L20 37L0 80L-20 37L-24 -12L-18 -39L-15 -65Z',
+        '#d95334',-22,-49,23,-34,2.95,.84);
+      path('M0 -97L-8 -65L-10 -41L0 -27L12 -42L7 -66Z',dark,ink,1);
+      line('M0 -93L-5 -65L-6 -45','#ffe3a6',3.3);
+      path('M-18 9L0 -15L18 9L0 43Z',ink);
+      path('M-10 9L0 -7L10 9L0 29Z',c);
+      line('M-4 9L0 0L4 9','#fff7ce',3);glow(0,9,23,c,.67);return;
     }
     if(k==='gunner'){
-      pair(ctx,({plate,rect,nozzle,fins,glow})=>{
-        plate('M12 -39L29 -65L34 -95L49 -95L55 -58L73 -36L79 33L58 62L12 46Z','#956132',20,-8,77,-12,3);
-        rect(34,-98,16,63,ink);rect(38,-94,5,47,c);rect(32,-97,20,9,'#f0c782');
-        plate('M25 -50L43 -63L68 -39L74 3L53 24L21 7Z','#d79945',30,-48,66,11,2.6);
-        rect(32,-44,10,39,alloy(c,.6));rect(34,-38,4,29,c);glow(40,-82,18,c,.7);
-        fins(48,29,15,4,4);nozzle(40,74,28,36,c);
+      pair(ctx,({plate,rect,nozzle,fins,glow,path,line})=>{
+        nozzle(40,74,28,36,c);
+        plate('M17 -33L37 -53L39 -84L59 -93L76 -71L77 -49L90 -22L83 46L69 68L37 60L11 42Z',
+          '#54404a',19,-35,82,12,3.7,.73);
+        plate('M31 -47L40 -61L41 -88L48 -100H64L71 -89V-56L65 -42L59 -11L37 -9Z',
+          '#ac733e',32,-11,64,-46,2.75,.90);
+        path('M49 -97H61L66 -87V-56L62 -37H49L45 -56V-87Z',ink,steel,1.7);
+        rect(51,-92,10,42,alloy(c,.35));rect(53,-95,6,36,pale(c,.57));
+        line('M44 -87H67M43 -80H69M44 -63H68','#817160',2.9);
+        plate('M21 -36L41 -34L68 -22L80 -9L73 19L55 40L29 24L18 12Z',
+          '#b99965',20,-26,77,12,2.7,.89);
+        path('M49 -23L71 -13L73 -5L63 6L43 1L35 -9Z',ink);
+        line('M43 -12L67 -6',pale(c,.42),3.6);
+        line('M76 -4L72 16L55 35L40 26','#f3daab',2);
+        fins(46,33,18,5,4,-.25,'#926852');glow(57,-86,19,c,.8);
       });
-      plate('M0 -57L26 -36L39 26L19 73L0 82L-19 73L-39 26L-26 -36Z','#97512e',-36,-30,27,36,3);
-      core(0,0,29,c,6);line('M-14 46L0 60L14 46','#ffdea5',4);p.nozzle(0,98,27,31,c);return;
+      plate('M0 -58L27 -38L32 23L19 73L0 84L-19 73L-32 23L-27 -38Z',
+        '#895035',-35,-29,29,37,3.4,.93);
+      path('M-14 -45L0 -53L14 -45L19 -31L0 -22L-19 -31Z',ink);
+      line('M-12 -41L0 -47L12 -41','#fede9b',3.1);
+      core(0,5,24,c,6);line('M-11 49L0 60L11 49','#ffdea5',3.6);
+      p.nozzle(0,98,27,31,c);return;
     }
     if(k==='splitter'){
       pair(ctx,({plate,path,line,nozzle,glow})=>{
@@ -852,6 +892,26 @@
   }
   function beam(ctx,jet,x,y,w,h) {ctx.drawImage(jet,x-w*.5,y-h*.12,w,h);}
   function lamp(ctx,c,x,y,d){ctx.drawImage(effect(c),x-d/2,y-d/2,d,d);}
+  function shockCells(ctx,x,y,len,t,thrust){
+    // Traveling pressure cells sell thrust at combat scale. The cached flame
+    // still carries the soft edge, so these need only three small paths.
+    const start=(t*4)%1, alpha=ctx.globalAlpha;
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    for(let j=0;j<3;j++){
+      const phase=(j+start)/3, pos=y+len*(.09+phase*.7);
+      const width=(5.7-phase*5)*(1+thrust*.41), length=3.8+phase*3.8;
+      ctx.globalAlpha=alpha*(1-phase)*Math.min(1,.4+thrust)*Math.min(1,phase*9+.19);
+      ctx.fillStyle=j===0?'#e1ffed':'#57f1ff';
+      ctx.beginPath();
+      ctx.moveTo(x,pos-length);
+      ctx.lineTo(x+width,pos);
+      ctx.lineTo(x,pos+length);
+      ctx.lineTo(x-width,pos);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   const jets={
     pilot:[28,95,47,78],freighter:[55,95,38,37],drone:[65,61,48,45],
     scout:[57,60,36,42],lancer:[22,84,28,76],gunner:[40,74,38,35],splitter:[46,64,32,58],
@@ -895,8 +955,9 @@
       if(isPilot){
         for(const dx of [-1,1]) {
           const x=jet[0]*dx;
-          lamp(ctx,engines,x,97,29+thrust*24);
-          lamp(ctx,engines,x+Math.sin(t*20+dx)*1.25,99+len*.28,9+thrust*7);
+          const powerLen=len*(1-dx*bank*.32);
+          shockCells(ctx,x,jet[1],powerLen,t+dx*.025,thrust);
+          lamp(ctx,engines,x,97,31+thrust*24);
         }
       }
       if(k==='scout'||k==='gunner'||k==='carrier')
@@ -917,6 +978,14 @@
       lamp(ctx,c,0,16,14+pulse*9);
       const mount=v===0?62:v===1?64:66, muzzle=v===0?-42:v===1?-28:-10;
       for (const side of [-1,1])lamp(ctx,c,mount*side,muzzle,13+(v===1?19:6)*pulse);
+      // Navigation strobes trace the outer blades briefly during a bank.
+      if(Math.abs(bank)>.12){
+        const s=bank<0?-1:1;
+        ctx.save();
+        ctx.globalAlpha*=Math.abs(bank)*(.53+.47*Math.max(0,Math.sin(t*19)));
+        lamp(ctx,c,s*99,-16,24);
+        ctx.restore();
+      }
     }else if(k!=='rock'){
       const d=isBoss?28+phase*11:k==='mine'?51:k==='pod'?25:37;
       lamp(ctx,c,0,k==='freighter'?38:k==='scout'?9:k==='pod'?-19:0,d*(.74+.43*pulse));

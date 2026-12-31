@@ -40,6 +40,13 @@ const sizes=[[320,568],[360,640],[375,667],[390,844],[412,915],[568,320],[640,36
               const target=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
               if(!el.contains(target))issues.push('blocked '+name+' by '+(target?.id||target?.className||target?.tagName));
               if(el.matches('.skill')&&(b.width<43||b.height<42))issues.push('hitbox '+name);
+              if(el.matches('.skill')){
+                const parts=[...el.querySelectorAll('b,small,kbd')].map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height);
+                for(let i=0;i<parts.length;i++)for(const other of parts.slice(i+1)){
+                  const a=parts[i];
+                  if(Math.min(a.right,other.right)>Math.max(a.left,other.left)+1&&Math.min(a.bottom,other.bottom)>Math.max(a.top,other.top)+1)issues.push('labels overlap '+name);
+                }
+              }
             }
           }
           if(group==='home'&&q('main').getBoundingClientRect().bottom>q('footer').getBoundingClientRect().top+4)issues.push('menu crosses footer');

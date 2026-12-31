@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 364 103" role="img" aria-labelledby="title">
+  <title id="title">YiQi</title>
+  <defs>
+    <linearGradient id="alloy" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff"/><stop offset=".46" stop-color="#e0edf2"/>
+      <stop offset=".49" stop-color="#a4bac6"/><stop offset=".55" stop-color="#edf6f7"/>
+      <stop offset="1" stop-color="#99afb9"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#alloy)" fill-rule="evenodd">
+    <path d="M9 5H36L60 40 94 5H124L69 59 62 96H37L45 57Z"/>
+    <path d="M132 38H157L145 96H120Z"/>
+    <path d="M196 5H278L297 24 287 67 267 85 277 96H245L234 86H178L161 68 171 26ZM200 26 192 33 186 61 192 67H224L213 56H246L254 63 263 55 268 31 263 26Z"/>
+    <path d="M312 38H337L325 96H300Z"/>
+  </g>
+  <path fill="#ffc380" d="M137 12H162L159 28H134ZM317 12H342L339 28H314ZM350 87H362L360 96H348Z"/>
+  <path fill="#f8ffff" opacity=".7" d="M9 5H36L40 11H13ZM196 5H278L284 11H190ZM94 5H124L118 11H88Z"/>
+</svg>

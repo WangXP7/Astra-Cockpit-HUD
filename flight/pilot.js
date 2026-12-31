@@ -68,6 +68,7 @@
     const top=keep?$('panel').scrollTop:0;
     const focus=keep&&document.activeElement.matches('#panel button:focus-visible')?document.activeElement.dataset:null;
     const p=pick;
+    $('panel').dataset.view=route==='end'?g.flight:route||'flight';
     switch(route){
       case 'map':U.map(p.sector,p.practice,p.voyage);break;
       case 'sim':U.sim();break;
@@ -114,6 +115,9 @@
   }
   function home(){
     store();g=null;report=null;prev='';stageID='';pending=null;clearTimeout(autoTimer);show(null,true)
+  }
+  function selectTarget(id){
+    g.lock(id);display.draw(g,0);U.hud(g)
   }
   function pause(){
     if(!canFly())return;
@@ -262,7 +266,7 @@
       case 'pilotPower':
         if(g&&(canFly()||route==='systems')){g.pilotPower(id);setting('mode',id);if(route)render(true)}
         break;
-      case 'lock':if(g&&(canFly()||route==='systems')){g.lock();if(route)resumeGame()}break;
+      case 'lock':if(g&&(canFly()||route==='systems')){selectTarget();if(route)resumeGame()}break;
       case 'cast':if(canFly()){g.cast(id);U.hud(g);state()}break;
       case 'choose':if(route==='upgrade'&&g.choose(id)){state();U.hud(g)}break;
       case 'reroll':if(route==='upgrade'&&g.reroll()){store();render()}break;
@@ -334,7 +338,7 @@
     if(e.type==='pointerup'&&!joy.moved&&canFly()){
       const point=display.point(e.clientX,e.clientY);
       const near=g.enemies.filter(f=>!f.invulnerable&&YiQiCore.distance(f,point)<f.r+28).sort((a,b)=>YiQiCore.distance(a,point)-YiQiCore.distance(b,point))[0];
-      if(near)g.lock(near.id)
+      if(near)selectTarget(near.id)
     }
     joy=null;$('joy').hidden=true
   }
@@ -398,9 +402,13 @@
         acc-=dt;
         g.tick(dt,input);state()
       }
-      display.draw(g,elapsed,now>hudTimer);
-      if(now>=hudTimer){
+      const refresh=now>=hudTimer||display.locked!==g.p.lock;
+      display.draw(g,elapsed,refresh);
+      if(refresh){
         U.hud(g);music();hudTimer=now+(display.slow?97:62)
+      }else{
+        if(g.p.lock)U.tracking(g);
+        if(g.bossSent)U.charge(g,g.boss);
       }
       if(g.t-checkpoint>=4)store();
       if(!uiTime){uiTime=now;frames=0}

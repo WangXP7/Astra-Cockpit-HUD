@@ -231,6 +231,17 @@
       default:spray(g,e,a,e.elite?3:1,.28,207,harm,6);
     }
   }
+  const rushSpeed=810,rushDuration=.85;
+  // Show the moving origin, full contact radius and first boundary the charge will reach.
+  function trajectory(g,a){
+    if(a.type!=='rush')return a;
+    const unit=g.enemies.find(e=>e.id===a.source&&e.hp>0);
+    if(!unit)return null;
+    const theta=Math.atan2(a.ty-a.y,a.tx-a.x),dx=Math.cos(theta),dy=Math.sin(theta);
+    const edge=(v,dir,min,max)=>dir>0?(max-v)/dir:dir<0?(min-v)/dir:Infinity;
+    const len=Math.max(0,Math.min(rushSpeed*rushDuration,edge(unit.x,dx,22,1178),edge(unit.y,dy,30,690)));
+    return {...a,x:unit.x,y:unit.y,width:unit.r,tx:unit.x+len*dx,ty:unit.y+len*dy}
+  }
   function threats(g,dt){
     for(const a of g.threats){
       if(a.source&&!movingSource(g,a)){a.time=-1;continue}
@@ -238,8 +249,8 @@
       const e=g.enemies.find(i=>i.id===a.source);
       if(a.type==='rush'){
         if(e){
-          e.dashTime=.85;const angle=Math.atan2(a.ty-a.y,a.tx-a.x);
-          e.dx=Math.cos(angle)*810;e.dy=Math.sin(angle)*810;e.rot=angle+Math.PI/2;e.stun=.3;
+          e.dashTime=rushDuration;const angle=Math.atan2(a.ty-a.y,a.tx-a.x);
+          e.dx=Math.cos(angle)*rushSpeed;e.dy=Math.sin(angle)*rushSpeed;e.rot=angle+Math.PI/2;e.stun=.3;
           g.effect('dash',e.x,e.y,{tx:e.x+.45*e.dx,ty:e.y+.45*e.dy,color:'#ff7544',radius:e.r*.4});
         }
       }else{
@@ -270,5 +281,5 @@
     g.ordnance=g.ordnance.filter(b=>b.life>0);
     if(globalThis.YiQiWeather)YiQiWeather.update(g,dt);
   }
-  globalThis.YiQiFoes={names,spawn,waves,update,mineBlast,warn,modules}
+  globalThis.YiQiFoes={names,spawn,waves,update,mineBlast,warn,modules,trajectory}
 })();

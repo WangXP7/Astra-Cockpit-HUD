@@ -363,10 +363,10 @@
   window.addEventListener('pageshow', () => { hidden = document.hidden; update(); });
 
   // Per-cue cooldowns in seconds. A dense barrage cannot drown out warnings.
-  const throttle = {shot:.064,hit:.053,hurt:.17,boom:.115,elite:.95,shield:.18,scan:.23,
+  const throttle = {shot:.064,lanceShot:.11,missileShot:.14,hit:.053,hurt:.17,shieldHit:.17,shieldBreak:.5,boom:.115,elite:.95,shield:.18,scan:.23,
     dash:.14,pulse:.12,chain:.12,drone:.27,level:.31,warn:.43,jump:.48,click:.045,
     heal:.21,pickup:.062,lock:.12,win:.8,lose:.8};
-  const urgent = new Set(['hurt','warn','elite','level','win','lose','jump']);
+  const urgent = new Set(['hurt','shieldBreak','warn','elite','level','win','lose','jump']);
   function sfx(name,pan = 0) {
     if (!ctx || stopped() || settings.mute || !settings.fx || !Object.hasOwn(throttle,name)) return false;
     const now = ctx.currentTime;
@@ -425,14 +425,27 @@
     const air = (...args) => emit('air',...args);
     const bass = (...args) => emit('rumble',...args);
     switch (name) {
-      case 'shot': tone(880*jitter,114,.108,.068); air(3900,710,.086,.081); break;
-      case 'hit': air(3100*jitter,530,.14,.16); tone(250*jitter,92,.085,.092); break;
-      case 'hurt': bass(1800,122,.52,.44); emit('triangle',222,47,.49,.26); tone(510,415,.18,.08,.04); break;
-      case 'boom': bass(1250*jitter,43,.82,.48); tone(143*jitter,30,.64,.22); air(4400,192,.34,.15,.017); break;
+      case 'shot': emit('triangle',205*jitter,54,.118,.12,0,.002); air(4200,490,.099,.105); break;
+      case 'lanceShot': emit('triangle',198,325,.19,.076,0,.015);
+        tone(1190*jitter,363,.22,.095,.02,.008); air(1700,5200,.19,.08,0,.025); break;
+      case 'missileShot':
+        [0,.048].forEach((d,i)=>{
+          const pan=clamp(balance+(i?.23:-.23),-1,1);
+          air(640,4100,.23,.143,d,.024,pan); emit('triangle',138*jitter,49,.15,.11,d,.004,pan);
+        });break;
+      case 'hit': air(3450*jitter,620,.13,.139); emit('triangle',275*jitter,88,.093,.113); break;
+      case 'shieldHit': tone(940*jitter,428,.24,.166); tone(1304,746,.154,.063);
+        air(5000,1780,.124,.079); break;
+      case 'shieldBreak': bass(2040,119,.48,.31); emit('triangle',646,100,.41,.2,0,.003);
+        air(7100,820,.32,.2,.016); tone(368,164,.3,.102,.12); break;
+      case 'hurt': bass(1800,122,.52,.385); emit('triangle',222,47,.49,.24); tone(510,415,.18,.08,.04); break;
+      case 'boom': bass(1440*jitter,43,.78,.43); tone(154*jitter,34,.64,.215);
+        air(4400,192,.31,.17,.017); bass(566*jitter,86,.37,.095,.128); break;
       case 'elite': emit('triangle',127,80,.94,.24); tone(220,192,.81,.096,.16); bass(2300,120,.53,.26); break;
       case 'shield': tone(198,1090,.47,.135); tone(702,1412,.56,.061,.035); air(440,1880,.42,.098); break;
       case 'scan': tone(1320,1350,.55,.095); tone(1320,1300,.6,.043,.168); air(380,1360,.42,.076); break;
-      case 'dash': air(520,5200,.267,.18,0,.042); tone(140,760,.245,.079); bass(270,55,.41,.25,.088); break;
+      case 'dash': air(520,6300,.275,.199,0,.036); tone(131,843,.238,.09);
+        bass(520,49,.44,.29,.056); air(4250,500,.2,.14,.13); break;
       case 'pulse': tone(670,42,.58,.24); tone(142,60,.45,.14,.08); air(3600,370,.35,.18); break;
       case 'chain': [0,.066,.133].forEach((d,i) => {air(4800,850,.135,.15,d,.002,i===1?.37:-.37);tone(1750-i*130,340,.09,.055,d);}); break;
       case 'drone': emit('triangle',140,510,.41,.095,0,.08); tone(396,850,.32,.062,.13); break;
@@ -442,7 +455,7 @@
       case 'click': tone(1060,770,.064,.071); air(2800,1510,.06,.061); break;
       case 'heal': tone(491,738,.32,.092); tone(978,1450,.43,.051,.055); break;
       case 'pickup': tone(920*jitter,1280,.138,.072); tone(1840*jitter,2550,.12,.022); break;
-      case 'lock': tone(1260,1250,.115,.108); tone(1260,1250,.135,.08,.085); break;
+      case 'lock': tone(1200,1165,.082,.102); tone(1710,1670,.138,.091,.068); break;
       case 'win': [293.66,440,587.3,740].forEach((f,i) => tone(f,f*1.003,1.45,.125-i*.017,.026*i,.022)); air(430,3680,1.4,.14,0,.41); break;
       case 'lose': bass(1520,110,1.34,.27); emit('triangle',180,52,1.64,.185); tone(350,74,1.37,.098,.16); break;
     }

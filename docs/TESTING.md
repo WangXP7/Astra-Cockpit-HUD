@@ -17,6 +17,8 @@
 
 ## 浏览器
 
+- `node tests/duels.cjs` 在 Edge 中依次从演练星图进入前三个星区的首领航段。分别使用飞弹、光矛、速射，探索难度，关闭辅助。通过按键和点击完成锁定后立即暂停、核对目标距离、相移、升级、观测三种预告和结算。默认帧钟 2 倍；环境变量 YiQi_TEST_SPEED=1 为正常速度，YIQI_CAPTURE_DIR 指定已有截图目录。可追加网址测线上，记录实际胜败，不将胜利当作固定结果。
+
 - `node tests/audio.cjs` 测试音量、暂停、恢复、换曲和请求次数。`node tests/scenes.cjs` 检查星区与高压航段。
 - `node tests/modes.cjs` 用按键和模拟触控操作全部 12 种任务。默认把动画时间乘 6，可设置环境变量 `YiQi_TEST_SPEED=1` 使用实时时钟。
 - `node tests/route-browser.cjs` 用 5 倍帧钟从主界面飞完《七号靠桥》，中途刷新，返航后检查日志中的 BA 选路、配置和重飞入口。

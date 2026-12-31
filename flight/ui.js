@@ -183,6 +183,19 @@
     ship($('craft'),g.variant);
     hud(g);
   }
+  function tracking(g){
+    const p=g.p,foe=g.enemies.find(e=>e.id===p.lock);
+    const foeName=foe?.task==='module'&&g.boss?YiQiFoes.modules[g.boss.kind][0]:YiQiFoes.names[foe?.kind];
+    const label=foe?foeName+' · '+Math.round(YiQiCore.distance(p,foe))+' m':'自动索敌 · '+g.range+' m';
+    set('radarText',label);set('sideRange',label);set('lockTitle',foe?'切换目标':'手动锁定');
+    return foe
+  }
+  function charge(g,boss){
+    const attack=boss&&g.threats.reduce((soon,a)=>a.source===boss.id&&(!soon||a.time<soon.time)?a:soon,null);
+    const el=$('charge');
+    if(el.hidden===!!attack)el.hidden=!attack;
+    if(attack)set('charge',({rush:'冲撞',blast:'爆破',beam:'射线'}[attack.type]||'蓄力')+' '+Math.max(.1,attack.time).toFixed(1)+'s');
+  }
   function hud(g){
     const p=g.p,h=g.hint,cue=coaching(g);
     set('time',time(g.t));set('level','LV. '+fmt(g.level));set('xp',Math.floor(g.xp)+' / '+g.need+' XP');
@@ -193,14 +206,12 @@
     for(const el of modeButtons)el.classList.toggle('active',el.dataset.id===p.power);
     set('powerName',power[p.power].name);
     set('assistTitle',p.assist?'辅助开启':'辅助驾驶');$('assistTitle').parentElement.classList.toggle('active',p.assist);
-    const foe=g.enemies.find(e=>e.id===p.lock);
-    const foeName=foe?.task==='module'&&g.boss?YiQiFoes.modules[g.boss.kind][0]:YiQiFoes.names[foe?.kind];
-    set('radarText',foe?foeName+' · '+Math.round(YiQiCore.distance(p,foe))+' m':'自动索敌 · '+g.range+' m');
+    const foe=tracking(g);
     if($('field').classList.contains('rails')){
-      set('sideSpeed',fmt(g.speed,3)+' m/s');set('sideSplit',power[p.power].split.join(' / '));set('sideRange',$('radarText').textContent);
+      set('sideSpeed',fmt(g.speed,3)+' m/s');set('sideSplit',power[p.power].split.join(' / '));
       radarCopy.clearRect(0,0,320,320);radarCopy.drawImage($('radar'),0,0)
     }
-    set('contacts',fmt(g.enemies.length));set('lockTitle',foe?'切换目标':'手动锁定');
+    set('contacts',fmt(g.enemies.length));
     set('taskName',h.title);set('taskTip',h.detail);setBar($('taskMeter'),h.ratio);
     for(const [k,v] of Object.entries(vitals)){
       set('v-'+k,Math.ceil(p[k]));set('max-'+k,' / '+p[v[3]]);setBar($('m-'+k),p[k]/p[v[3]]);
@@ -222,12 +233,14 @@
     const boss=g.boss;$('boss').hidden=!boss;
     if(boss){
       set('bossTitle',g.mission.bossName+' · '+['','Ⅰ','Ⅱ','Ⅲ'][boss.phase]+'   '+Math.ceil(boss.hp/boss.max*100)+'%'+(boss.modules?'  ◇ '+boss.modules:''));
+      charge(g,boss);
       setBar($('boss').querySelector('i'),boss.hp/boss.max)
     }
     const hint=g.mission.id===0&&g.index===0&&g.time<7.5&&!g.stats.firstMove;
-    $('message').hidden=g.noticeTime<=0&&!hint;
+    $('message').hidden=g.noticeTime<=0&&!hint||g.noticeTime>0&&!!foe&&g.message.startsWith('已锁定');
     if(!$('message').hidden){
-      const low=$('field').classList.contains('vertical')?p.x>895:p.y>512;
+      const upright=$('field').classList.contains('vertical');
+      const low=upright?p.x>1030:p.y>595;
       $('message').classList.toggle('high',low&&!boss);
       set('message',g.noticeTime>0?g.message:matchMedia('(pointer:coarse)').matches?'拖动移动 · 自动开火':'拖动或 WASD 移动 · 自动开火')
     }
@@ -372,7 +385,7 @@
     const item=(ic,name,text,color)=>'<div class="help-item" style="--tone:'+(color||'#81e4f6')+'">'+icon(ic)+'<b>'+name+'</b><p>'+text+'</p></div>';
     dialog(head('飞行手册','FLIGHT MANUAL  /  OD — 07')+
       '<p>点击目标栏「?」或按 H 打开当前战术。金色边角提示可用技能，顶边亮条表示持续效果，数字显示剩余冷却。拖动战场或使用 WASD、方向键控制飞船。主炮自动向射程内的敌人开火，点按敌机或按 L 切换锁定。紧急时对准空隙相移。亮起的核心是船体判定中心。</p>'+
-      '<p>红橙线与红圈预告攻击，青绿标记引导任务。战后可跃迁至下一航段，自动补满护盾和能量，修复 12 点船体。每次任务独立构筑。</p>'+
+      '<p>机身左弧为护盾，右弧为能量。红色双括号跟踪主炮目标，金色标记为手动锁定，距离变红表示超出射程。主炮优先攻击首领外挂装甲。红橙线和红圈预告攻击，青绿标记引导任务。跃迁补满护盾和能量，修复 12 点船体。</p>'+
       (g?'<div class="hint"><strong>'+rules[g.rule].name+' · '+esc(g.hint.title)+'</strong>'+rules[g.rule].tip+'<br>'+YiQiWeather.names[g.stage.hazard].join(' · ')+'</div>'+tags(g):'')+
       '<h3 class="subhead">识别威胁</h3><p>蓝圈精英偏转火力，紫圈精英吸取能量，带三点的精英会加射散弹。扫描可压制三种能力。首领转阶段时展开紫色联结，瞄准外侧部件，击破后集中打核心。</p>'+
       '<h3 class="subhead">主动系统</h3><div class="grid2">'+Object.values(skills).map((v,i)=>item(Object.keys(skills)[i],v.name+' ['+v.key+'] · '+v.cost+' 能量 / '+(g?+g.duration(Object.keys(skills)[i]).toFixed(2):v.cd)+' 秒',skillInfo(g,Object.keys(skills)[i]),v.color)).join('')+
@@ -402,7 +415,8 @@
     dialog(head('选择一项强化','LINK UPGRADE  /  LV. '+fmt(g.level),'')+
       '<div class="grid3">'+g.offer.map((k,i)=>{
         const [name,desc,ic,max]=upgrades[k];
-        return btn('choose','<span class="inline">'+icon(ic)+'<span class="index">'+((g.up[k]||0)+1)+' / '+max+' 级</span><span class="spacer"></span><kbd>'+(i+1)+'</kbd></span><strong>'+name+'</strong><small>'+desc+'</small>'+linkText(g,k),'card','',k)
+        const tone=skills[ic]?.color||(ic==='attack'?'#ffac72':'#ffe194');
+        return btn('choose','<span class="inline"><span class="index">'+((g.up[k]||0)+1)+' / '+max+' 级</span><span class="spacer"></span><kbd>'+(i+1)+'</kbd></span><span class="mod-core" style="--glow:'+tone+'">'+icon(ic)+'</span><strong>'+name+'</strong><small>'+desc+'</small>'+linkText(g,k),'card','',k)
       }).join('')+'</div>'+strip('<small>已暂停 · 强化持续到任务结束</small>','<span class="spacer"></span>',btn('home','保存离开','','save'),btn('reroll','重选 × '+g.rerolls,'','replay','',!g.rerolls))+
       tags(g)+activeLinks(g),'wide')
   }
@@ -447,5 +461,5 @@
         g.practice?btn('sim','演练中心',won?'primary':'','sim'):m.voyage?btn('voyages','自由航程',won?'primary':'','map'):won&&m.id<71?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
   }
   const confirm=(name,tip,action,label)=>dialog(head(name,'YiQi  /  操作确认')+'<p>'+esc(tip)+'</p>'+actions(btn('back','取消'),primary(action,label,'check')),'narrow');
-  globalThis.YiQiUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,map,sim,briefing,hangar,yard,logbook,entry,controls,settings,help,tactics,pause,upgrade,transit,end,confirm};
+  globalThis.YiQiUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,tracking,charge,map,sim,briefing,hangar,yard,logbook,entry,controls,settings,help,tactics,pause,upgrade,transit,end,confirm};
 })();

@@ -19,8 +19,10 @@ const {once}=require('node:events');
     await press('map');await press('sector',10);await press('sim');await press('simMap');
     await p.keyboard.press('Escape');await p.keyboard.press('Escape');
     assert.equal(await p.locator('#panel h2').innerText(),'战役星图');
-    assert.equal(await p.locator('.sectors .active').getAttribute('data-id'),'10');
+    assert.equal(await p.locator('.missions .active').getAttribute('data-id'),'60');
     assert(await p.locator('[data-do="select"]').first().isDisabled());
+    await press('galaxy');
+    assert.equal(await p.locator('.sectors .active').getAttribute('data-id'),'10');
     await p.keyboard.press('Escape');await press('settings');await sound();
     for(const [key,x] of [['music',.21],['fx',.35]]){
       const r=await p.locator('#panel input[data-setting="'+key+'"]').boundingBox();

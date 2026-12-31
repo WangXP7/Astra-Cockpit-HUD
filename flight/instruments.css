@@ -1,0 +1,221 @@
+/* OD-07 • Flight hardware. Keep deck perspective out of the playfield transform. */
+#bridge{
+  --machined:linear-gradient(113deg,#162735 1%,#657b89 4%,#21394a 7%,#101f2e 27%,#456071 43%,#203849 54%,#0d1b29 86%,#334b5b 94%,#0a161f);
+  --ribs:repeating-linear-gradient(120deg,#010812 0 3px,#3b5364 3.5px 4px,#142633 4px 6px);
+  --bolt:radial-gradient(circle,#040d16 0 1px,#426071 1.4px 2px,#030a11 2.5px 3px,#95bddd90 3px 3.6px,transparent 4px);
+  --key:linear-gradient(111deg,#87c2da1c,transparent 22% 70%,#8aa2ba0f),linear-gradient(#3a5365,#20394b 12%,#102431 57%,#0b1f2e calc(100% - 5px),#304755 calc(100% - 4px),#080f1a calc(100% - 3px),#08121b);
+  --height:inset 0 1px #d0f5ff7a,inset 1px 0 #afdcff2f,inset -1px 0 #000a,inset 0 -1px #000c,0 1px #587685,0 3px 5px #01030abb;
+}
+#bridge .bar::before,#bridge #dock::before{
+  position:absolute;inset:0 calc(0px - var(--gap));content:"";pointer-events:none;z-index:-1;
+  background:linear-gradient(116deg,#b8eeff15,transparent 16% 50%,#7188990e 51%,transparent 80%),linear-gradient(#040911,#101e2dea 40%,#08131fd4 83%,#020811 100%);
+  box-shadow:inset 0 -1px #6c8ba6,inset 0 -3px #243c4d,inset 0 -4px #000c,0 3px 7px #01060d;
+}
+#bridge .bar::after{
+  display:block;content:"";position:absolute;bottom:-1px;left:0;width:100%;height:2px;
+  background:linear-gradient(90deg,transparent 1%,#aafaff 4%,#259fc5 10%,transparent 23% 77%,#259fc5 90%,#aafaff 96%,transparent 99%);
+  filter:drop-shadow(0 1px 4px #67d6ff);pointer-events:none
+}
+#bridge #dock{isolation:isolate}
+#bridge #dock::before{
+  background:linear-gradient(#02070e,#7397ad 1px,#283c4e 3px,#162939 6px,#06111bf5 27%,#030810f7),var(--machined);
+  box-shadow:inset 0 8px 16px #0a1a2944,0 -5px 12px #02060b88
+}
+#bridge .bar .clock{isolation:isolate}
+#bridge .clock::before{
+  content:"";position:absolute;inset:0 -7%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 110%,#21608682,transparent 74%),#010912;
+  box-shadow:inset 0 3px 5px #000c,inset 0 -1px #658ca1,inset 0 -3px #172937;border-radius:1px 1px 7px 7px
+}
+#bridge #steps i,#bridge #steps .past{background:linear-gradient(#02060c,#1d3340);box-shadow:0 1px #547286;border:none}
+#bridge #steps .past{background:linear-gradient(#70bdd6,#277083)}
+#bridge #steps .now{background:linear-gradient(#faffff,#6af6ff,#189cb5);box-shadow:0 0 10px #48edffab}
+
+/* Two independently pitched banks: dark chrome edge, then recessed instrument glass. */
+#bridge :is(#left,#right,.wingrail) .instrument{
+  --facet:polygon(0 0,calc(100% - 1em) 0,100% 1em,100% 100%,.6em 100%,0 calc(100% - .6em));
+  --glass:linear-gradient(135deg,#194258bb 0%,#0a1a2be8 33%,#03101cdf 72%,#0f2739f0);
+  --accent:#81ecff;
+  background:none;border:none;box-shadow:none;isolation:isolate
+}
+#bridge #right .instrument,#bridge .wingrail.starboard .instrument{
+  --facet:polygon(1em 0,100% 0,100% calc(100% - .6em),calc(100% - .6em) 100%,0 100%,0 1em);
+  --glass:linear-gradient(220deg,#19374adb,#061625ed 41%,#030c16d9 72%,#0c2234f0)
+}
+#bridge .instrument::before,#bridge .instrument::after{
+  content:"";display:block;position:absolute;inset:0;width:auto;height:auto;clip-path:var(--facet);
+  mask:none;opacity:1;pointer-events:none;z-index:-2;
+  background:linear-gradient(0deg,#020912 0 2px,#788993 3px,transparent 5px calc(100% - 5px),#1f3749 calc(100% - 3px),#8fb5c9 calc(100% - 1px)),var(--machined)
+}
+#bridge .instrument::after{
+  inset:2px 2px 3px;z-index:-1;
+  background:linear-gradient(90deg,transparent 12%,var(--accent),transparent 88%) top center / 68% 1px no-repeat,
+    linear-gradient(116deg,transparent 46%,#b5eaff08 46.4%,#b5eaff02 55%,transparent 55.5%),var(--glass);
+  box-shadow:inset 0 2px 5px #000b,inset 0 -1px #a8e5ff38,inset 0 0 0 1px #01080c
+}
+#bridge #right>.orders,#bridge #right>.orders:hover{
+  --accent:#ffb35c;--glass:linear-gradient(105deg,#42210ae8,#1b1616e8 55%,#392416ef);border:0;background:none
+}
+#bridge #right>.orders::before{background:linear-gradient(116deg,#a86a34,#f4c38f 4%,#4f311a 10%,#211d19 55%,#695543 78%,#ffb26b)}
+#bridge #right>.orders::after{background:linear-gradient(90deg,transparent,#ffd5a0,transparent) top center / 65% 2px no-repeat,linear-gradient(90deg,transparent 95%,#f5984644),var(--glass)}
+#bridge #right>.orders .ask{box-shadow:inset 0 1px #ffdb9e70,0 2px #080604,0 3px 3px #0006;background:linear-gradient(#754723,#321c12);color:#ffe3bd;border-radius:2px}
+#bridge .pilot .wire{
+  border-radius:2px;box-shadow:inset 0 4px 8px #0008,inset 0 -1px #afdfff3b,inset 0 0 0 1px #020810;
+  background:radial-gradient(ellipse closest-side,#3584ad6b,transparent 96%),repeating-linear-gradient(#80dbff13 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,#80dbff13 0 1px,transparent 1px 14px),#030a12ac
+}
+#bridge .pilot .wire::before{transform:perspective(240px) rotateX(42deg);top:58%;border:1px solid #81dfff5c;box-shadow:inset 0 0 18px #58c8ef30,0 0 0 5px #0c24324f,0 0 0 6px #69cdff4a,0 4px #040f17}
+#bridge #craft{filter:drop-shadow(0 8px 4px #000b) drop-shadow(0 0 7px #47d7ff7a)}
+#bridge #radar,#bridge #sideRadar{
+  background:radial-gradient(circle closest-side,#447994 2%,#0c4357 49%,#05111c 88%,#58c5d6 92%,#07101e 93% 95%,#5d8395 96%,#182f3b 99%,transparent 100%);
+  filter:drop-shadow(0 3px 1px #000b) drop-shadow(0 0 4px #6fcee741)
+}
+#bridge .tag i{color:#b9f8ff;text-shadow:0 0 8px #31ccff61}
+#bridge .vitals .reading .meter,#bridge #dock .rank .meter,#bridge .orders .meter{
+  box-shadow:inset 0 2px 3px #000c,0 1px #b4e2ff54;background:#1e3849;border:none
+}
+#bridge .reading .meter i,#bridge .orders .meter i,#bridge #dock .rank .meter i{
+  --tube:var(--tone,var(--accent,#72e9c9));
+  background:linear-gradient(#f4ffff 0%,color-mix(in srgb,var(--tube) 65%,white) 23%,var(--tube) 48%,color-mix(in srgb,var(--tube) 51%,#061327) 100%);
+  border:none;box-shadow:0 0 9px var(--tube)
+}
+#bridge input[type=range]{appearance:none;background:transparent}
+#bridge input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:2px;background:repeating-linear-gradient(90deg,#07152390 0 2px,transparent 2px 10%),linear-gradient(#021018,#24516c);box-shadow:inset 0 1px 3px #000,0 1px #7695a9}
+#bridge input[type=range]::-webkit-slider-thumb{appearance:none;width:17px;height:16px;margin-top:-5px;border:1px solid #72ddea;border-radius:2px;background:linear-gradient(90deg,transparent 39%,#ecffff 41% 56%,transparent 58%),linear-gradient(#5797aa,#1b4059);box-shadow:inset 0 1px #c3f9ff,0 2px 2px #000c,0 0 7px #23c9ff77}
+#bridge .instrument::before{padding:3px 2px 4px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+#bridge #right .tracker::after{background:radial-gradient(ellipse at center,#114961a6 0%,#071521f2 63%,#112536eb)}
+
+/* Keys have a sloped leading edge, a bottom lip and a contact shadow. */
+#bridge :is(.tools,.powers,.tracker,.wingrail) button,#bridge button[data-do=assist],#bridge #dock .quick{
+  clip-path:none;background:var(--key);box-shadow:var(--height);border:1px solid #030c16;
+  border-radius:4px;color:#d8effa;text-shadow:0 1px 1px #010408;transition:transform .09s,filter .12s
+}
+#bridge .powers button.active,#bridge button[data-do=assist].active{
+  background:linear-gradient(#cffaff,#7febff 19%,#47b7d9 83%,#19546b 87%,#09283c);
+  color:#041019;text-shadow:0 1px #c6f6ff77;box-shadow:var(--height),0 0 11px #42dfff48
+}
+#bridge kbd{color:#d9ecff;border-color:#030712;background:#091422;border-radius:3px;box-shadow:0 1px #64839b,inset 0 1px 3px #000b;text-shadow:none}
+#bridge .powers .active kbd,#bridge button[data-do=assist].active kbd{color:#d9f7ff;box-shadow:0 1px #adf2ff,inset 0 1px 3px #000b;background:#15435b}
+#bridge #skills{filter:drop-shadow(0 3px 2px #000c)}
+#bridge #skills .skill{
+  --led:var(--tone);--well:color-mix(in srgb,var(--led) 28%,#0d253a);
+  --edge:color-mix(in srgb,var(--led) 46%,#172633);
+  background:linear-gradient(132deg,#e9ffff4a 0%,#789fbc11 8%,transparent 24% 65%,#01071041),
+    radial-gradient(ellipse at 20% 31%,var(--well),transparent 56%),
+    linear-gradient(#435c6f 0%,#1f384e 10%,#0b1d2c 54%,#0d1e2b calc(100% - 8px),#314050 calc(100% - 7px),#050910 calc(100% - 5px));
+  box-shadow:inset 0 1px #defbff92,inset 0 4px #192b3577,inset 0 -1px #000b,inset 0 -3px var(--led),inset 1px 0 #ffffff24;
+  border-color:var(--edge);transition:transform .08s,filter .12s
+}
+#bridge #skills .skill.rest{--led:#587080;--well:#1e3447}
+#bridge #skills .skill.dry{--led:#805452;--well:#292830}
+#bridge #skills .skill.live{--well:color-mix(in srgb,var(--led) 42%,#0e303f);--edge:var(--led)}
+#bridge #skills .skill.cue{--led:#ffc873;--edge:#ffcc75}
+#bridge #skills .skill>i{background:repeating-linear-gradient(120deg,#6078921a 0 1px,transparent 1px 6px),#010911c4;border-right:1px solid #96b6c1ab;inset-block:4px 6px;height:auto}
+#bridge #skills .skill.rest>i{border-right-color:#bbebff;box-shadow:1px 0 5px #78cdff54}
+#bridge #skills .skill .icon{filter:drop-shadow(0 2px 1px #000a) drop-shadow(0 0 5px var(--led));stroke-width:1.95}
+#bridge #skills .skill b{color:white;text-shadow:0 1px 2px #000e}
+#bridge #skills .skill small{font-variant-numeric:tabular-nums}
+#bridge #skills .skill.live::after{height:3px;background:linear-gradient(white,var(--tone));box-shadow:0 1px 7px var(--tone)}
+#bridge #space #message{
+  background:linear-gradient(112deg,transparent 5%,#06111dea 13% 87%,transparent 95%);
+  border-block:1px solid;border-image:linear-gradient(90deg,transparent 3%,#62acc583 23% 77%,transparent 97%) 1;
+  color:#f0feff;text-shadow:0 1px 3px #000b
+}
+#bridge #space #boss{background:linear-gradient(180deg,#6a2028ef,#33111cd6 65%,#190b10c2);box-shadow:inset 0 1px #f18e64a8,inset 0 -2px #070507,inset 0 -3px #8c58498f}
+#bridge #space #joy{box-shadow:inset 0 4px 9px #010915ae,inset 0 -2px #98edff67,0 3px 6px #010918aa;background:radial-gradient(circle,#17475c5c,#0115227f 72%,#16394ea1)}
+#bridge #space #joy i{background:radial-gradient(circle at 39% 25%,#dbfbffe0,#3eaad4c0 53%,#07131dc2);box-shadow:0 3px 7px #0009}
+@media (hover:hover){
+  #bridge button:enabled:hover,#bridge #skills .skill:hover,#bridge #right .orders:hover{filter:brightness(1.26)}
+}
+#bridge #skills .skill:enabled:active,#bridge button:enabled:active{transform:translateY(2px);filter:brightness(.89)}
+#bridge button:enabled:focus-visible,#bridge #skills .skill:focus-visible,#bridge #right .orders:focus-visible{box-shadow:inset 0 0 0 2px white;outline:1px solid #99e3ff;outline-offset:0}
+
+@media(min-width:901px) and (min-height:520px) and (aspect-ratio>5/4){
+  #bridge #left,#bridge #right{isolation:isolate;--hinge:left;--angle:8deg}
+  #bridge #right{--hinge:right;--angle:-8deg}
+  /* Tilt only the stamped bezels; keep small glyphs at native resolution. */
+  #bridge :is(#left,#right) .instrument::before,#bridge :is(#left,#right) .instrument::after{
+    transform-origin:var(--hinge) center;transform:perspective(1460px) rotateY(var(--angle));
+  }
+  #bridge .pilot .wire{max-height:none}
+  #bridge #left .instrument::before{right:-4px}
+  #bridge #left .instrument::after{right:-2px}
+  #bridge #right .instrument::before{left:-4px}
+  #bridge #right .instrument::after{left:-2px}
+  #bridge #left .drive .tag{font-size:.7em;gap:.3em;letter-spacing:0}
+  #bridge #left .drive .tag i{letter-spacing:0}
+  #bridge #right .tracker{max-height:none}
+  #bridge #right .weather{flex:0 1 auto;justify-content:center;min-height:17vh}
+  #bridge #right .orders{min-height:17vh}
+  #bridge #right .weather p{text-wrap:pretty}
+  #bridge :is(#left,#right)::before{
+    content:"";position:absolute;inset:-5px 0;z-index:-1;pointer-events:none;
+    background:var(--ribs) top 1px left / 100% 30px no-repeat,var(--ribs) bottom left / 100% 30px no-repeat,
+      linear-gradient(90deg,#121e2a,#1d3343 2%,#020914 6%,#000812 8%,#030b15aa 50%,#000812 92%,#243749 96%,#4d6271 98%,#010712 100%);
+    box-shadow:0 0 0 1px #010916,0 2px 6px #0008;
+    clip-path:polygon(0 0,93% 0,100% 12%,100% 88%,93% 100%,0 100%)
+  }
+  #bridge #right::before{transform:scaleX(-1)}
+  #bridge #dock::after{
+    content:"";position:absolute;inset:0 0 5px;z-index:-1;pointer-events:none;
+    background:var(--bolt) 0 12%/10px 10px no-repeat,var(--bolt) 100% 12%/10px 10px no-repeat,
+      var(--ribs) 19% 50% / 9% 44% no-repeat,var(--ribs) 81% 50% / 9% 44% no-repeat;
+    opacity:.75
+  }
+  #bridge #dock .rank,#bridge #dock .score{background:linear-gradient(117deg,#11314482,transparent 60%),#050c14;border-radius:3px;box-shadow:inset 0 4px 8px #000a,0 1px #52677b;padding-block: .3em}
+  #bridge #skills{position:relative;isolation:isolate}
+  #bridge #skills::before{
+    content:"";position:absolute;inset:-6px -2% -5px;z-index:-1;pointer-events:none;transform:perspective(970px) rotateX(12deg);transform-origin:center bottom;
+    clip-path:polygon(2% 0,98% 0,100% 100%,0 100%);
+    background:linear-gradient(90deg,#5b7386 0%,#243f50 1%,#05111d 2%,#010a13 98%,#1d3543 99%,#638091);
+    box-shadow:inset 0 1px #a2c0cf,inset 0 3px #2e4556,inset 0 4px #090f15,inset 0 -1px #688396,inset 0 -3px #253444
+  }
+  #bridge #skills .skill .icon{background:radial-gradient(circle,#173145 34%,#091821 62%,#00111c 64%,#4f6e8061 69%,transparent 71%);border-radius:50%}
+}
+@media(max-width:1280px),(max-height:519px),(max-aspect-ratio:5/4){
+  #bridge .bar .clock{position:relative;inset:auto}
+  #bridge .bar .clock::before{inset-inline:-.28em}
+}
+@media(min-width:901px) and (min-height:520px) and (max-height:610px) and (aspect-ratio>5/4){
+  #bridge #right .orders,#bridge #right .weather{min-height:min-content}
+}
+@media(min-width:901px) and (min-height:520px) and (max-width:1280px) and (aspect-ratio>5/4){#bridge #skills::before{inset-inline:-.35em}}
+@media(max-width:900px),(max-aspect-ratio:5/4),(max-height:519px){
+  #bridge #dock::before{inset-block-start:-3px}
+  #bridge .instrument::before{padding:2px 1px 3px}
+  #bridge .instrument::after{inset:2px 1px 3px}
+  #bridge #left #vitals::after{display:block}
+  #bridge #skills .skill{line-height:1.16}
+}
+/* Reserve a column for help even when a boss name wraps onto two lines. */
+@media(min-width:901px) and (min-height:520px) and (aspect-ratio>5/4),
+      (min-width:760px) and (min-height:335px) and (max-height:519px) and (aspect-ratio>5/4){
+  #bridge #right>.orders{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center}
+  #bridge #right>.orders :is(.tag,#taskTip){grid-column:1/-1}
+  #bridge #right>.orders #taskName{padding:0;margin:0}
+  #bridge #right>.orders .ask{position:static;grid-column:2;transform:none;order:1}
+  #bridge #right>.orders :is(.meter,#taskTip){order:2}
+}
+/* Let long objectives grow without sending their text through the meter. */
+@media(max-aspect-ratio:5/4),(max-width:900px) and (min-height:520px){
+  #bridge #right>.orders{height:auto;padding-inline:.75em 2.35em;row-gap:.34em}
+  #bridge #right>.orders .ask{right:.62em}
+  #bridge #right>.orders #taskTip{text-wrap:pretty}
+  #bridge #left #vitals{padding:.36em .7em .5em}
+  #bridge .vitals .reading{column-gap:.2em}
+}
+@media(max-height:519px){
+  #bridge #dock::before{inset-block-start:-4px}
+  #bridge #space #message{padding:.25em 1.25em;bottom:3%}
+  #bridge #space #message.high{bottom:auto}
+}
+@media(pointer:coarse){
+  #bridge .bar .tools button{min-width:40px;min-height:min(40px,calc(var(--header) - 2px))}
+  #bridge #dock .quick{min-width:44px}
+  #bridge :is(.powers,.tracker,.wingrail) button{min-height:40px}
+  #bridge input[type=range]{height:32px}
+}
+@media(pointer:coarse) and (max-height:519px) and (aspect-ratio>5/4){
+  #bridge{--header:42px}
+  #bridge .bar .tools button{height:39px}
+}
+@media(forced-colors:active){#bridge .instrument::before,#bridge .instrument::after{display:none}#bridge #skills .skill{clip-path:none}}

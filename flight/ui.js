@@ -246,26 +246,6 @@
     }
   }
 
-  function map(sector,practice,voyage=false){
-    const key=practice?true:voyage?'voyage':false;
-    const sec=sectors[sector],slot=S.summary(key),open=S.unlocked();
-    const pool=missions.filter(m=>!!m.voyage===!!voyage);
-    const nav=sectors.map(s=>btn('sector','<b>'+fmt(s.id+1)+'</b>'+s.name,(s.id===sector?'active':''),'',s.id)).join('');
-    const list=pool.filter(m=>m.sector===sector).map(m=>{
-      const r=S.data.records[m.id],locked=!practice&&!voyage&&m.id>open;
-      const desc=voyage?m.brief:rules[m.rule].name+' · '+m.stages.length+' 航段';
-      return btn('select','<div class="index">'+code(m)+' '+(locked?'未开放':slot?.id===m.id?'可继续':r?stars(r.stars):voyage?'双分岔':rules[m.rule].name)+'</div><b>'+m.title+'</b><small>'+desc+'</small>',(!practice&&m.id===open||slot?.id===m.id)?'active':'','',m.id,locked)
-    }).join('');
-    const title=voyage?(practice?'支线演练':'自由航程'):practice?'自由演练':'战役星图';
-    const count=pool.filter(m=>S.data.records[m.id]).length;
-    const alt=practice?(voyage?'simMap':'simVoyages'):voyage?'map':'voyages';
-    dialog(head(title,practice?'SIMULATOR  /  无进度限制':(voyage?'VOYAGES':'CAMPAIGN')+'  /  '+count+' OF '+pool.length)+
-      '<div class="sectors">'+nav+'</div>'+strip('<b>'+sec.name+'</b>','<small>'+sec.en+'</small>','<span class="spacer"></span>',btn(alt,voyage?'主线':'支线','','map'),btn(practice?'map':'sim',practice?'返回战役':'全部演练','','sim'))+
-      '<p>'+(voyage?'每次飞行 10 段，每段换一个目标。第 2 和第 6 段后由你选航路。'+(practice?'演练共用一个独立存档。':'与主线分开存档，任意星区均可出发。'):sec.story)+'</p>'+
-      (slot&&!!missions[slot.id].voyage===!!voyage?actions(primary('resume',missions[slot.id].title+' · 继续第 '+(slot.index+1)+' 段','launch',key==='voyage'?key:practice?1:0)):'')+
-      '<div class="mission-list mt '+(voyage?'voyage-list':'')+'">'+list+'</div>'+
-      (voyage?'':practice?'<p class="mt">演练单独存档，战果不计入战役。可从任意航段起飞。</p>':'<p class="mt">按星图顺序开辟航路。已点亮的任务可以重飞。</p>'),'wide');
-  }
   function sim(){
     const slot=S.summary(true);
     const glyphs=['attack','shield','field','scan','classic','lock','pulse','map','pilot','dash','drone','warning'];
@@ -287,7 +267,9 @@
       '<p>'+icon('warning')+YiQiWeather.names[a.hazard].join(' · ')+'</p>'+
       difficulties()+'<div class="inline">'+icon('ship')+'<b>'+guns[setting.variant].name+'</b><span class="spacer"></span>'+btn('hangar','机库','','settings')+'</div>'+
       (id===0&&!practice?'<p class="mt">拖动或按 WASD 移动，主炮自动射击。先扫描，再靠近敌群释放脉冲。点任务栏的「?」随时查看战术。</p>':'')+
-      warning+actions(slot?.id===id?btn('resume','继续航段','','save',m.voyage&&!practice?'voyage':practice?1:0):btn('back','返回','','back'),primary('start',slot?'重新出发':'确认出发','launch')))
+      warning+(slot?.id===id?
+        actions(btn('start','重新出发','','replay'),primary('resume','续飞第 '+(slot.index+1)+' 段','save',m.voyage&&!practice?'voyage':practice?1:0)):
+        actions(btn('back','返回','','back'),primary('start',slot?'重新出发':'确认出发','launch'))))
   }
   function yard(id){
     const deck=S.data,{variant}=deck.settings,p=YiQiHulls.liveries[id],info=S.finish(id);
@@ -461,5 +443,5 @@
         g.practice?btn('sim','演练中心',won?'primary':'','sim'):m.voyage?btn('voyages','自由航程',won?'primary':'','map'):won&&m.id<71?primary('next','下一任务'):btn('map','星图',won?'primary':'','map')))
   }
   const confirm=(name,tip,action,label)=>dialog(head(name,'YiQi  /  操作确认')+'<p>'+esc(tip)+'</p>'+actions(btn('back','取消'),primary(action,label,'check')),'narrow');
-  globalThis.YiQiUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,tracking,charge,map,sim,briefing,hangar,yard,logbook,entry,controls,settings,help,tactics,pause,upgrade,transit,end,confirm};
+  globalThis.YiQiUI={$,set,icon,dialog,close,sync,toast,home,stage,hud,tracking,charge,sim,briefing,hangar,yard,logbook,entry,controls,settings,help,tactics,pause,upgrade,transit,end,confirm};
 })();

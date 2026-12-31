@@ -1,0 +1,160 @@
+/* Physical console surfaces • the original four operating modes share the same chassis. */
+:root{
+  --muted:#90aebe;--cyan:#8ef1fc;--text:#d7eaf3;--bright:#efffff;--amber:#ffbb72;
+  --metal:linear-gradient(115deg,#152432,#577180 6%,#162936 16%,#09111b 34%,#345264 58%,#0a151f 81%,#526372 96%,#1b2a3a);
+  --bolt:radial-gradient(circle,#000914 0 1px,#577080 1.5px 2px,#030913 2.6px 3px,#96b9c480 3.3px 3.8px,transparent 4px);
+  --vents:repeating-linear-gradient(118deg,#020811 0 3px,#425e72 3.4px 4px,#163140 4px 6px);
+  --depth:inset 0 1px #e0fdff70,inset 1px 0 #cef6ff28,inset -1px 0 #010811cc,inset 0 -1px #02070d,0 1px #435467,0 3px 5px #010508cc;
+  --keycap:linear-gradient(120deg,#93eaff0a 22%,transparent 22% 75%,#9ae7ff0b),linear-gradient(#405c71,#243f53 12%,#152939 57%,#0b1a28 calc(100% - 4px),#2c4453 calc(100% - 3px),#060c15 calc(100% - 2px));
+  --well:inset 0 3px 7px #010708cc,inset 0 0 0 1px #03101b,0 1px #425767;
+  --glass:linear-gradient(119deg,#39668119 0 36%,#72ccee0b 36.2% 46%,transparent 46.3%),linear-gradient(#132a3acc,#041220ec 49%,#071723ed);
+}
+body{min-width:320px;background:transparent}
+html{background:#030b13}
+.cockpit{isolation:isolate}
+.masthead,.statusbar{position:relative;isolation:isolate}
+.masthead::before,.statusbar::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 44% 0%,#38527180,transparent 78%),linear-gradient(#05121b,#061727ed 40%,#030c18dd);
+  box-shadow:inset 0 -2px #416374,inset 0 -4px #152639,0 2px #020812,0 4px 12px #0008
+}
+.statusbar::before{background:linear-gradient(#091725d9,#030b14);box-shadow:inset 0 1px #567182,inset 0 3px #193145}
+.masthead .brand img{filter:drop-shadow(0 2px 3px #000) drop-shadow(0 0 6px #54d3e968)}
+.mission-clock .clock{padding:.14em .4em;border-radius:3px;background:radial-gradient(ellipse at 50% 120%,#154358,#020913);box-shadow:var(--well);color:#dbfbff}
+.cockpit .status-dot,.radar-legend i{box-shadow:inset 0 1px white,0 0 6px currentColor}
+
+/* A raised metal rim, four flush screws, then a lower glass plane. */
+.panel,.sector-weather,.viewport{
+  position:relative;isolation:isolate;border-color:#020812;border-radius:4px;
+  background:var(--glass);box-shadow:0 6px 12px #01060b9e,inset 0 2px 7px #000d,inset 0 -1px #486679
+}
+.panel:before,.sector-weather:before,.viewport:before{
+  content:"";position:absolute;inset:0;width:auto;height:auto;box-sizing:border-box;padding:4px 3px 5px;border:0;border-radius:inherit;
+  pointer-events:none;z-index:-1;background:linear-gradient(#819dae,#395062 2px,transparent 4px calc(100% - 5px),#20394b calc(100% - 4px),#090f15 100%),var(--metal);
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude
+}
+.panel:after,.sector-weather:after{
+  content:"";position:absolute;inset:2px;width:auto;height:auto;pointer-events:none;border:0;z-index:-1;
+  background:var(--bolt) top left/10px 10px no-repeat,var(--bolt) top right/10px 10px no-repeat,var(--bolt) bottom left/10px 10px no-repeat,var(--bolt) bottom right/10px 10px no-repeat,linear-gradient(90deg,transparent 8%,#79dcfa 25%,transparent 60%) center top / 84% 2px no-repeat
+}
+.panel-heading h2{font-weight:700;font-style:italic;color:#f1fbff}
+.panel-heading h2 small{font-style:normal;color:#9bbccd}
+.panel-index,.panel-heading .tiny-pill,.live-label,.power-capacity{text-shadow:0 0 7px #58d9ff5e}
+.ship-diagram{
+  border-radius:3px;box-shadow:var(--well);
+  background:radial-gradient(ellipse closest-side,#28638168,transparent),repeating-linear-gradient(#83bcca08 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,#83bcca08 0 1px,transparent 1px 12px),#030d18b8
+}
+.ship-lines{stroke:#96eaff;stroke-opacity:.94;filter:drop-shadow(0 2px 1px #020a12) drop-shadow(0 0 4px #5abeef9c)}
+#radar{background:radial-gradient(circle closest-side,#23516c,#0d293a 42%,#06121c 78%,#68bed5 80%,#0a1f2b 81% 86%,#466477 87%,#152e3f 89%,#051122 91%,#000711bd 93%,transparent 94%);filter:drop-shadow(0 4px 3px #000c)}
+#throttle,.segmented-track,.power-bars i{box-shadow:inset 0 1px 3px #01040dbd,0 1px #6aa4b547}
+.segmented-track{height:6px;background:#243b4b}
+.segmented-track i,.power-bars i.filled,.weapon-channel .power-bars i.filled,.fuel .segmented-track i{
+  opacity:1;background:linear-gradient(#f0ffff 0%,var(--lamp,var(--cyan)) 37%,color-mix(in srgb,var(--lamp,var(--cyan)) 52%,#031321) 98%);
+  box-shadow:0 0 6px color-mix(in srgb,var(--lamp,var(--cyan)) 36%,transparent)
+}
+.fuel,.weapon-channel{--lamp:var(--amber)}
+.integrity-list .meter-row:nth-child(2){--lamp:#8df0bf}
+#throttle::-webkit-slider-thumb{width:16px;height:16px;border-radius:2px;border:1px solid #90e9fa;background:linear-gradient(90deg,transparent 38%,white 42% 54%,transparent 58%),linear-gradient(#699ab3,#23445e 66%,#0c2130);box-shadow:inset 0 1px #d3fbff,0 2px 3px #010303,0 0 7px #3cbbf877}
+.switch,.switch.on{background:#05101a;box-shadow:var(--well);border-radius:2px}
+.switch.on{background:#1d5868}
+.switch:after,.switch.on:after{background:linear-gradient(#f7fdff,#92adc9);border-radius:2px;box-shadow:0 1px 3px black}
+.switch.on:after{background:linear-gradient(#fff,#70efff);box-shadow:0 0 8px #57faff}
+
+/* Sunken window, instrument dials and field projection. */
+.viewport{
+  background:linear-gradient(117deg,#8bdfff0a 13%,transparent 13.1% 19%,#8bdfff08 19.1% 24%,transparent 24.2%),linear-gradient(#03111b96,transparent 21% 70%,#0208129e);
+  box-shadow:inset 0 0 60px #010610bf,inset 0 0 0 7px #020811ab,0 1px #364859
+}
+.viewport:before{padding:5px 4px 6px}
+.viewport-corner{width:30px;height:30px;opacity:1;border:none;background:linear-gradient(125deg,#748c9d,#243849 23%,#0c1d2c 41%,#51768a 57%,#07111e);clip-path:polygon(0 0,100% 0,0 100%)}
+.viewport .tr{transform:scaleX(-1)}.viewport .bl{transform:scaleY(-1)}.viewport .br{transform:scale(-1)}
+.viewport .compass-numbers b{background:#03101a;box-shadow:var(--well);color:#bff9ff}
+.compass-needle,.reticle-notch{filter:drop-shadow(0 0 4px #65e7ff)}
+.viewport .reticle-inner{border-color:#9bddfd59;background:radial-gradient(circle closest-side,transparent 80%,#69cfff13);box-shadow:0 0 0 4px #050e1c47,inset 0 0 15px #061729b0}
+.target-tag{background:linear-gradient(90deg,transparent,#020d1db8 25% 75%,transparent);padding-block:4px}
+.target-tag b{color:#ffe0ae;text-shadow:0 0 8px #ffac6455}
+.flight-readout b,.flight-bottom b,.waypoint h3{font-style:italic;font-weight:650;color:#e4f9ff;text-shadow:0 2px 3px #020712,0 0 11px #73d6ff61}
+.navigation-only,.tactical-scope,.engineering-only{box-shadow:var(--well),0 7px 14px #0009;background:var(--glass);border-radius:4px}
+.map-surface,.tactical-scope{background:radial-gradient(ellipse at center,#18496883,transparent 72%),#020d1bc9}
+.reactor-core{
+  border:1px solid #7ed8ec;background:radial-gradient(circle at 38% 25%,#b3efff60,transparent 48%),radial-gradient(circle,#013e5b,#146888 48%,#061e32 64%,#7cccd6 69%,#081827 71%);
+  box-shadow:inset 0 2px 8px #030914,0 0 0 3px #020912,0 0 0 4px #63899a,0 4px 5px 5px #000a,0 0 28px #6eeeff6d
+}
+.waypoint-icon{box-shadow:var(--depth);background:linear-gradient(160deg,#573526,#211611);border-radius:4px}
+.waypoint-icon svg,.reactor-core svg,.tactical-scope svg{filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 4px currentColor)}
+
+/* Key caps, raised edges and pressed states. */
+.cockpit :is(.mode-tab,.power-presets button,.scan-button,.outline-button,.footer-actions button){
+  background:var(--keycap);box-shadow:var(--depth);border-radius:4px;color:var(--text);border:1px solid #010912;
+  transition:transform .08s,filter .12s
+}
+.cockpit :is(.mode-tab.active,.power-presets button.active,.icon-button[aria-pressed=true],.scan-button){
+  background:linear-gradient(#326985,#16465f 18%,#12374c calc(100% - 5px),#88e9ff calc(100% - 4px),#49c3e9 calc(100% - 3px),#001b34 calc(100% - 2px));
+  color:#e6fdff;box-shadow:var(--depth),0 0 10px #69d7ff22
+}
+.mode-tab.active::before{display:none}
+.mode-tab.active svg,.mode-tab.active>span{color:#9ef6ff;opacity:1}
+.cockpit :is(.jump-button,.amber-button){background:linear-gradient(#744c30,#3e281e 24%,#2b1c19 calc(100% - 5px),#ffbf66 calc(100% - 4px),#100906 calc(100% - 2px));border-color:#8a5c3c;box-shadow:var(--depth);border-radius:4px;color:#ffd29c}
+.cockpit .jump-button.charging{background:linear-gradient(#417b89,#0b293a);border-color:#7efaff;color:#d9fdff}
+.cockpit .jump-button small{color:inherit;opacity:.8}
+.contact,.route-option{background:#040c1570;box-shadow:inset 0 1px #8bc2da20,inset 0 -2px #040911;border-radius:2px}
+.contact.active,.route-option.active{border-color:#71b8d347;border-left-color:#83ecff;background:linear-gradient(107deg,#1b4c69b8,#0e2335e0);color:#d9f9ff;box-shadow:var(--well)}
+.contact.active small,.route-option.active small{color:#add7e7}
+.cockpit button:enabled:active{transform:translateY(1px);filter:brightness(.85)}
+@media(hover:hover){.cockpit button:enabled:hover{filter:brightness(1.25)}}
+@media(min-width:1001px){
+  .cockpit .panel-heading,.cockpit .viewport-top{padding-bottom:5px;border-bottom:1px solid #020a13;box-shadow:0 1px #90d4f224}
+  .left-instruments,.right-instruments{position:relative;isolation:isolate}
+  .left-instruments::before,.right-instruments::before{
+    content:"";position:absolute;inset:1px -5px;z-index:-1;pointer-events:none;
+    background:var(--vents) center/84% 100% no-repeat,var(--metal);clip-path:polygon(4% 0,96% 0,100% 9%,100% 91%,96% 100%,4% 100%,0 91%,0 9%);
+  }
+  .cockpit .statusbar{padding-inline:12px}
+}
+/* Keep the slanted digits inside the viewport rim. The radar legend occupies
+   its own row so it cannot cover either the range label or a scan key. */
+@media(max-width:1250px){
+  .viewport .velocity{left:13px}
+  .viewport .altitude{right:15px}
+}
+@media(max-width:1000px){
+  .cockpit .radar-wrap{grid-row:2;height:auto;min-height:0}
+  .cockpit .radar-legend{position:static;grid-column:1;grid-row:3;align-self:center;margin:0 0 8px}
+  .cockpit .radar-range{right:8px;bottom:4px}
+}
+@media(max-width:650px){
+  .cockpit .mode-tab{padding-inline:2px;gap:3px;white-space:nowrap}
+  .cockpit .panel-heading h2{letter-spacing:1px}
+  .cockpit .target-tag{padding-block:1px}
+  .cockpit .statusbar{padding-inline:5px}
+  .cockpit .flight-readout b{font-weight:600}
+  .cockpit .flight-bottom{left:14px;right:14px;bottom:21px}
+  .cockpit .radar-wrap{margin-inline:6px}
+  .cockpit .contact-list{margin-right:10px}
+  .cockpit .contact{padding-inline:4px;gap:4px}
+  .cockpit .scan-button{margin-bottom:10px}
+  .cockpit .viewport-corner{width:20px;height:20px}
+}
+@media(max-width:359px){
+  .cockpit{padding-inline:8px}
+  .mode-tab svg,.masthead .clock+small{display:none}
+  .cockpit .left-instruments,.cockpit .radar-panel{display:flex;flex-direction:column}
+  .cockpit .radar-wrap{height:160px;flex:none}
+  .cockpit .radar-legend{gap:24px;font-size:11px;margin:6px 0}
+  .cockpit .contact-list{margin-inline:12px}
+  .cockpit .contact{width:100%}
+  .cockpit .scan-button{width:calc(100% - 36px);margin:6px 18px 13px}
+  .cockpit .thrust-readout{margin-top:18px}
+  .cockpit .toggle-row{margin-top:15px}
+  .cockpit .propulsion-panel{padding-bottom:12px}
+}
+@media(pointer:coarse){
+  .cockpit :is(.mode-tab,.power-presets button,.scan-button,.outline-button,.footer-actions button,.toggle-row,.jump-button,.route-option){min-height:42px}
+  .cockpit .icon-button{min-width:42px}
+  /* A transparent border enlarges the hit area without changing the JS fill. */
+  .cockpit #throttle{box-sizing:content-box;border-block:15px solid transparent;background-clip:padding-box!important;margin-top:3px;touch-action:pan-y;box-shadow:none}
+  .cockpit .range-labels{margin-top:0}
+  .cockpit .radar-panel{grid-template-rows:53px auto 62px}
+  .cockpit .scan-button{margin-block:4px 14px}
+  .cockpit .footer-actions{gap:9px}
+}

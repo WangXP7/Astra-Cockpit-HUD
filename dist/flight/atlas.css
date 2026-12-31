@@ -1,0 +1,125 @@
+/* The chart occupies the safe area of the cockpit. The plates stay fixed to the lens. */
+#layer:has(>.astro){padding:0;background:#020713;backdrop-filter:none}
+#panel.astro{--edge:clamp(14px,3.2vw,80px);width:100%;height:100%;padding:0;border:0;clip-path:none;background:#020713;overflow:clip;touch-action:none;animation:none;isolation:isolate}
+.astro .starfield,.astro .cloud,.astro canvas,.astro .pins{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.astro .starfield{cursor:grab;overflow:clip;background:radial-gradient(ellipse at 55% 70%,#0a223e,#010611)}
+.astro .cloud{background:linear-gradient(180deg,#0209204f,#07142a11 62%,#071a3660),url(../assets/stellar-cloud.webp) center/cover;opacity:.88}
+.astro .starfield:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 6vw #000916,inset 0 0 2px 2px #a1e6ff88}
+.astro .pins{display:block;pointer-events:none}
+.astro .moving,.astro .moving .orbit-pin{cursor:grabbing!important}
+#panel.astro button.orbit-pin{position:absolute;pointer-events:auto;touch-action:none;transform:translate(-50%,-50%);width:var(--diameter);height:var(--diameter);min-height:0;padding:0;border-radius:50%;border:0;background:transparent;box-shadow:none;color:#def2ff;overflow:visible;transition:none;font-size:clamp(14px,1.03vw,20px)}
+#panel.astro .orbit-pin:is(.active,.sighted,:focus-visible){z-index:1;color:#ffdfa7}
+.astro .chart-label{position:absolute;top:calc(100% + 5px);left:50%;display:flex;align-items:center;gap:.46em;transform:translateX(calc(-50% + var(--shift)));width:max-content;white-space:nowrap;font-weight:600;letter-spacing:.035em;line-height:1.38;background:linear-gradient(105deg,#031020bf,#04101edb 74%,#04112255);border-left:2px solid #69cce6;padding:.22em .6em .19em;box-shadow:0 3px 8px #0006;text-shadow:0 2px 3px #000;backdrop-filter:blur(4px)}
+.astro .chart-label em{color:#92d9fc;font:600 .84em var(--stamp,monospace);font-style:normal;letter-spacing:.06em}
+.astro .chart-label sup{position:absolute;top:98%;left:50%;transform:translateX(-50%);font-size:.9em;color:#ffc071;text-shadow:0 2px 4px black}
+.astro .locked .chart-label{border-color:#91afc8a8;color:#cddeec}
+.astro .locked .chart-label em{color:#a7bbd2}
+.astro .done .chart-label{border-color:#91ffc1}
+.astro .done .chart-label em{color:#91ffc1}
+.astro :is(.active,.current,.sighted,:focus-visible) .chart-label{color:#fff3d9;border-color:#ffd691;background:linear-gradient(110deg,#673515ef,#261909ec);box-shadow:0 0 13px #ff993725,0 4px 8px #0009,inset 0 1px #ffbb6480}
+.astro :is(.active,.sighted,.current) .chart-label em{color:#ffc177}
+.astro .beacon{display:grid;place-items:center;width:100%;height:100%;border:1px solid #a5efff;background:radial-gradient(ellipse at 40% 20%,#376889,#0b223b 55%,#050d19);border-radius:50%;box-shadow:inset 0 2px 3px #bbf6ff91,inset 0 -5px 5px #000b,0 0 0 3px #010916,0 4px 0 2px #28516b,0 0 20px #389cff77}
+.astro .beacon .icon{height:53%;width:53%;filter:drop-shadow(0 0 4px currentColor)}
+.astro .locked .beacon{color:#a8bfd1;background:radial-gradient(ellipse at 40% 10%,#344459,#071424 70%);border-color:#6b879d;box-shadow:inset 0 2px 3px #a4d5f53d,inset 0 -5px 5px #000b,0 3px 0 2px #192536}
+.astro .missions .locked{cursor:help}
+.astro .locked .beacon:after{content:'';position:absolute;bottom:2px;right:0;width:10px;height:8px;background:#8199ac;border:2px solid #0b192a;border-radius:3px}
+.astro .locked .beacon:before{content:'';position:absolute;bottom:9px;right:3px;width:5px;height:5px;border:2px solid #a5b9ca;border-radius:6px}
+.astro :is(.active,.sighted,.current) .beacon{border-color:#ffd28a;background:radial-gradient(ellipse at 45% 20%,#c07f38,#452814 68%);color:#ffdda6}
+.astro .ast-nav,.astro .readout{position:absolute;right:0;left:0;gap:clamp(12px,2vw,44px);padding:clamp(12px,1.9vh,32px) var(--edge);background:linear-gradient(105deg,#0b2133ed,#030e1bca 57%,#0d2638ed);backdrop-filter:blur(15px);border-bottom:1px solid #6994ac;box-shadow:inset 0 2px #bedfff29,inset 0 -4px 3px #010713c7,0 4px 0 #030912,0 5px 0 #7be4ff55,0 14px 24px #0005}
+.astro .ast-nav{top:0;justify-content:flex-start}
+.astro .ast-title,.astro .ast-sector{border-left:4px solid #91eaff;padding-left:14px;box-shadow:-4px 0 #102c41;line-height:1.2;white-space:nowrap}
+.astro .ast-title small,.astro .ast-sector small{display:block;font:600 clamp(12px,.85vw,17px) var(--stamp,monospace);color:#8dd8eb;letter-spacing:.13em;margin-bottom:3px}
+#panel.astro h2{font-size:clamp(23px,1.9vw,42px);text-shadow:0 2px #285166,0 4px 8px #000}
+.astro .ast-tabs,.astro .ast-actions,.astro .lens{display:flex;gap:10px;margin-left:auto;align-items:center}
+#panel.astro button:not(.orbit-pin){white-space:nowrap;border-radius:4px;border:1px solid;border-color:#7297b0 #304d60 #153147 #50738a;background:linear-gradient(166deg,#2b4c63,#0d2234 70%);font-weight:600;box-shadow:inset 0 1px 1px #c6f4ff4a,inset 0 -2px #0005,0 3px #091925,0 4px #52718a,0 6px 9px #0008}
+#panel.astro button.ast-go{color:#051626;background:linear-gradient(166deg,#e4fcff,#60c4ed);border-color:#d3f9ff #469cbe #447b95 #82dcff;box-shadow:inset 0 2px #fff9,0 3px #175977,0 5px #010713,0 0 22px #28b6ff35}
+#panel.astro button.nav-resume{color:#ffe4bc;border-color:#ffa45091;background:linear-gradient(#623b1d,#2e190d)}
+#panel.astro button:not(.orbit-pin):hover{filter:brightness(1.26)}
+#panel.astro button:not(.orbit-pin):active{transform:translateY(2px);box-shadow:inset 0 2px 5px #0007}
+.astro .ast-close{padding:0;min-width:42px}
+.astro .lens{position:absolute;top:41%;right:15px;flex-direction:column;gap:8px}
+.astro .lens button,.astro .turn{width:42px;min-height:42px;padding:0;font-size:23px}
+.astro .lens .icon{height:20px;width:20px}
+.astro .lens output{font:600 13px var(--stamp,monospace);color:#acddef;text-shadow:0 2px 4px black}
+.astro .turn{position:absolute;top:calc(50% - 25px);font-size:26px}
+.astro .turn.prev{left:12px}.astro .turn.next{right:12px}
+.astro:has(.missions) .lens{top:auto;bottom:calc(19% + 20px);flex-direction:row}
+.astro .readout{bottom:0;border-top:1px solid #567a8f;border-bottom:none;box-shadow:inset 0 2px #92def743,0 -4px #040c16,0 -5px #59748a,0 -14px 32px #0307179c;min-height:clamp(84px,11vh,144px)}
+.astro .ast-sector{border-color:#ffb86a;min-width:12em}
+.astro .ast-sector strong{font-size:1.35em;letter-spacing:.05em}
+.astro .ast-note{color:#c1d8e8;max-width:36em;line-height:1.6}
+.astro .ast-guide{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(clamp(84px,11vh,144px) + 14px);font-size:14px;text-shadow:0 2px 4px #000;white-space:nowrap;color:#afcada}
+.astro .ast-locked{color:#f8be83;white-space:nowrap}.astro .ast-locked .icon{margin-right:.5em}
+@media(max-width:1100px){
+ .astro .ast-sector{min-width:0}.astro .ast-note{font-size:14px}.astro .readout:has(.nav-resume) .ast-note{display:none}
+}
+@media(max-width:850px),(max-height:600px){
+ .astro .ast-note{display:none}.astro .readout,.astro .ast-nav{padding:10px 14px;min-height:0;gap:10px}
+ .astro .ast-guide{bottom:82px;font-size:12px}
+ .astro .ast-sector,.astro .ast-title{padding-left:9px}
+ .astro .ast-tabs,.astro .ast-actions{gap:6px}
+ #panel.astro button:not(.orbit-pin){padding:0 .65em;font-size:14px}
+ .astro .lens{right:8px}.astro .lens button,.astro .turn{width:36px;min-height:36px}
+ #panel.astro .lens button,#panel.astro .turn{font-size:19px;padding:0}
+ .astro .turn.prev{left:5px}.astro .turn.next{right:5px}
+ .astro .ast-sector strong{font-size:17px}
+ .astro .ast-title small,.astro .ast-sector small{letter-spacing:.04em;font-size:11px}
+ .astro .ast-close{min-width:36px}
+ #panel.astro button.orbit-pin{font-size:13px}
+}
+@media(max-width:700px),(max-height:500px){
+ .astro .lens,.astro:has(.missions) .lens{top:auto;bottom:77px;right:12px;flex-direction:row;gap:6px}
+ .astro .lens output{order:-1}
+ .astro .ast-guide{left:14px;transform:none;bottom:85px}
+ .astro .chart-label{gap:.26em;padding:2px 4px;letter-spacing:0;top:calc(100% + 2px)}
+ .astro .ast-nav button:not(.ast-close) .icon{display:none}
+ .astro .ast-nav{padding:9px 11px;gap:6px}
+ #panel.astro h2{font-size:19px}
+ #panel.astro .ast-nav button{padding:0 8px;min-height:36px;font-size:13px}
+ .astro .ast-nav .ast-title small{font-size:10px}
+ .astro:has(.missions) .ast-title small{display:none}
+ .astro .nav-resume :is(span,.icon){display:none}
+ .astro .ast-actions .ast-go .icon,.astro .ast-locked .icon{display:none}
+ .astro .ast-locked{font-size:13px}
+}
+@media(max-width:540px){
+ .astro .ast-guide{display:none}
+ .astro .lens,.astro:has(.missions) .lens{left:10px;right:10px;bottom:76px;justify-content:center}
+ .astro .lens output{display:none}
+ .astro .ast-sector strong{font-size:15px}
+ .astro .readout{padding:9px 8px;gap:4px}
+ .astro .ast-sector{padding-left:6px}.astro .ast-sector small{font-size:10px}
+ .astro .ast-sector strong{letter-spacing:0}
+ #panel.astro .ast-actions button{padding:0 7px;font-size:13px}
+ .astro .turn{top:calc(100% - 112px)}
+ .astro .turn.prev{left:12px}.astro .turn.next{right:12px}
+ #panel.astro button.orbit-pin{font-size:12px}
+}
+@media(max-width:365px){
+ #panel.astro .ast-nav button{padding:0 5px;font-size:12px}.astro .ast-nav{gap:4px}
+ #panel.astro h2{font-size:16px}.astro .ast-title{padding-left:5px}
+ .astro .ast-sector strong{font-size:14px}
+ .astro .ast-sector small{letter-spacing:0}
+ .astro .ast-tabs{gap:4px}
+}
+@media(max-height:500px){
+ .astro .ast-nav,.astro .readout{padding:5px 12px}.astro .ast-title small,.astro .ast-sector small,.astro .ast-guide{display:none}
+ #panel.astro button:not(.orbit-pin){min-height:32px;font-size:13px}
+ .astro .lens,.astro:has(.missions) .lens{right:auto;bottom:6px;left:45%;transform:translateX(-50%);z-index:2}
+ #panel.astro .lens button{font-size:17px;width:32px}.astro .lens output{display:none}
+ #panel.astro button.orbit-pin{font-size:12px}
+ .astro .turn{top:calc(50% - 16px)}
+ .astro .chart-label{top:calc(100% + 1px)}
+}
+.astro .anomaly{position:absolute;background:url(../assets/anomalies.webp) no-repeat;background-size:200% 200%;mix-blend-mode:screen;pointer-events:none;clip-path:inset(.5%)}
+.astro .starfield{isolation:isolate}
+.astro .shape-0{clip-path:inset(0 0 8% 0)}
+.astro .anomaly{mask-image:linear-gradient(to bottom,transparent,#000 6% 94%,transparent)}
+@media(max-width:950px){.astro .nav-resume span{display:none}}
+@media(max-width:400px){.astro .ast-actions{gap:4px}.astro .ast-sector small{font-size:9px}.astro .ast-sector strong{font-size:14px}}
+@media(max-width:355px){.astro .ast-actions:has(.nav-resume) .ast-go{font-size:12px!important;padding-inline:4px!important}}
+.astro .chart-label .icon{width:1em;height:1em;stroke-width:2;color:#96ffc6}
+.astro .current .chart-label .icon{color:#ffce82}
+.astro .sectors .locked .chart-label:before{content:'';position:absolute;width:4px;height:4px;left:-3px;top:calc(50% - 2px);background:#cbdeee;transform:rotate(45deg)}
+.astro .ast-sector{max-width:100%}
+@media(max-width:540px){.astro .chart-label .icon{position:absolute;top:-12px;right:-3px;background:#10283d;border-radius:50%;box-shadow:0 0 3px #000}}

@@ -7,17 +7,23 @@
   const songs = ['intercept', 'eclipse', 'lance'];
   const knownScenes = new Set(['hangar', 'flight', 'boss', 'victory', 'defeat']);
   const settings = { music: .42, fx: .62, mute: false };
-  let ctx, out, score, effects, ambiance, attenuator, meter, musicMeter, fxMeter, noise;
+  let ctx, out, score, effects, combat, ambiance, attenuator, meter, musicMeter, fxMeter, noise, plasma;
   let unlocked = false, paused = false, hidden = document.hidden;
   let sceneName = 'hangar', sector = 0, track = 'beacon', serial = 0;
   let source, standby, local, mediaPair, lastError = '', inFlight = '', cache;
   let fileMode = base.protocol === 'file:', position = 0, loopCount = 0;
   let checkTimer, fileFade, suspendTimer, settleTimer, outgoing, releaseTimer, duckTimer;
   const cues = new Map(), playing = new Set();
+  const bookmarks = new Map(), sectorThemes = new Map();
+  const flightTheme = index => sectorThemes.get(index) || songs[index % songs.length];
+  const nextTheme = name => songs[(songs.indexOf(name) + 1) % songs.length];
+  let barrel = 0, warningUntil = 0;
   const clamp = (n,min=0,max=1) => Math.min(max, Math.max(min,n));
   const stopped = () => paused || hidden;
   const wantsMusic = () => unlocked && !stopped() && !settings.mute && settings.music > 0;
   const gainForTrack = () => settings.music * (sceneName === 'defeat' ? .52 : sceneName === 'victory' ? .79 : .94);
+  const duckGain = () => 1 - .46 * Math.min(1,settings.fx / .62);
+  const mediaGain = () => wantsMusic() ? gainForTrack() * (duckTimer ? duckGain() : 1) : 0;
   const url = name => new URL(name + '.mp3', base).href;
   const describe = e => String(e?.message || e || 'Audio unavailable').slice(0,140);
 
@@ -61,7 +67,10 @@
     attenuator = bus(musicMeter);
     score = bus(attenuator,0);
     effects = bus(fxMeter,0);
+    combat = bus(effects);
     ambiance = bus(effects,0);
+    // A bright but band-limited rail resonator, shared by both barrels.
+    plasma = ctx.createPeriodicWave(new Float32Array(9),Float32Array.of(0,1,.43,.14,.062,.15,.05,.033,.012));
     // A quiet reactor pulse derived from two detuned motors and filtered air.
     noise = ctx.createBuffer(1,ctx.sampleRate * 2,ctx.sampleRate);
     const wave = noise.getChannelData(0);
@@ -91,8 +100,7 @@
   function positionOf(node) {
     return node ? Math.max(0,ctx.currentTime - node.start + node.offset) : 0;
   }
-  // Local media playback uses a same-origin element and one fading tail
-  // to the current element and one fading tail, even on repeated restarts.
+  // Keep only the current element and one fading tail, even on repeated restarts.
   function discard(element) {
     element.onerror = element.ontimeupdate = null;
     element.pause();
@@ -129,9 +137,8 @@
       const now = performance.now();
       // Hold the previous file briefly on slower drives until playback begins.
       if (!fadeAt && (local?.readyState >= 3 || now-start > 900)) fadeAt = now;
-      if (!fadeAt) return;
-      const progress = clamp((now - fadeAt) / 350);
-      element.volume = initial * (1-progress);
+      const progress = fadeAt ? clamp((now - fadeAt) / 350) : 0;
+      element.volume = Math.min(initial,mediaGain()) * (1-progress);
       if (progress >= 1 || !wantsMusic()) finishTail();
     },20);
   }
@@ -144,6 +151,7 @@
     if (local) {
       clearInterval(fileFade);
       if (retain && local.dataset.track === track) position = local.currentTime || 0;
+      local.volume = 0;
       local.pause();
       if (!retain) { discard(local); local = null; }
     }
@@ -158,7 +166,7 @@
     clearInterval(fileFade);
     if (!local) return;
     const player = local, start = performance.now(), initial = player.volume;
-    const final = wantsMusic() ? gainForTrack() * (duckTimer ? .54 : 1) : 0;
+    const final = mediaGain();
     const tick = () => {
       const f = clamp((performance.now() - start) / (duration * 1000));
       player.volume = clamp(initial + (final-initial)*f);
@@ -183,7 +191,8 @@
         latest = element.currentTime;
         if (sceneName === 'flight' && name === track && wantsMusic() &&
             (wrapped || element.duration - element.currentTime < .67) && !element.seeking) {
-          track = songs[(songs.indexOf(name) + 1) % songs.length];
+          bookmarks.delete(name);
+          track = nextTheme(name);
           loopCount++;
           position = 0;
           stream();
@@ -234,7 +243,8 @@
     checkTimer = setTimeout(() => {
       checkTimer = 0;
       if (source !== current || sceneName !== 'flight' || !wantsMusic()) return;
-      track = songs[(songs.indexOf(current.name) + 1) % songs.length];
+      bookmarks.delete(current.name);
+      track = nextTheme(current.name);
       position = 0;
       loopCount++;
       transport();
@@ -257,7 +267,7 @@
   }
   function prime(index){
     if(fileMode||!wantsMusic()||navigator.connection?.saveData)return;
-    const name=songs[index % songs.length];
+    const name=flightTheme(index);
     if(name&&name!==source?.name&&name!==cache?.name)musicBytes(name).catch(()=>{});
   }
   async function transport() {
@@ -288,6 +298,17 @@
       if (id === serial) inFlight = '';
     }
   }
+  function stopEffects() {
+    for (const item of playing) {
+      try { item.stop(ctx.currentTime + .025); } catch {}
+    }
+    playing.clear();
+    cues.clear();
+    warningUntil = 0;
+    clearTimeout(duckTimer); duckTimer = 0;
+    fade(combat.gain,1,.055);
+    fade(attenuator.gain,1,.055);
+  }
   function update() {
     if (!unlocked) return;
     const silent = stopped() || settings.mute;
@@ -296,12 +317,11 @@
       if (!silent && ctx.state !== 'running') ctx.resume().catch(e => { lastError = describe(e); });
       fade(out.gain,silent ? 0 : .93,.036);
       fade(score.gain,gainForTrack(),.08);
-      fade(effects.gain,settings.fx);
+      const quiet = silent || !settings.fx;
+      fade(effects.gain,quiet ? 0 : settings.fx,quiet ? .02 : .055);
+      if (quiet) stopEffects();
       fade(ambiance.gain,sceneName === 'hangar' ? .65 : sceneName === 'flight' || sceneName === 'boss' ? 1 : .24,.48);
       if (silent) {
-        for (const item of playing) {
-          try { item.stop(ctx.currentTime + .04); } catch {}
-        }
         // Let the output ramp down before suspending, so returning to a hidden
         // tab does not release a queue of stale combat or menu sounds.
         suspendTimer = setTimeout(() => {
@@ -339,14 +359,29 @@
     if (!knownScenes.has(next)) return;
     const nextSector = clamp(Math.trunc(Number(index)) || 0,0,11);
     if (next === sceneName && nextSector === sector) return;
+    // Keep the actual playhead across menu visits, including paused games.
+    // The next sortie after a result uses the following theme; ordinary
+    // upgrades, stage transitions and short pauses never change the score.
+    const result = next === 'victory' || next === 'defeat';
+    if (sceneName === 'flight') sectorThemes.set(sector,track);
+    if (result && (sceneName === 'flight' || sceneName === 'boss')) {
+      sectorThemes.set(sector,nextTheme(flightTheme(sector)));
+    }
     sceneName = next; sector = nextSector;
-    const target = next === 'flight' ? songs[sector % songs.length] : next === 'boss' ? 'leviathan' : 'beacon';
+    const target = next === 'flight' ? flightTheme(sector) : next === 'boss' ? 'leviathan' : 'beacon';
     if (target !== track) {
+      let playhead = position;
+      if (source?.name === track) playhead = positionOf(source) % source.player.buffer.duration;
+      else if (local?.dataset.track === track) playhead = local.currentTime;
+      if (playhead > 0) bookmarks.set(track,playhead);
       ++serial; inFlight = '';
       clearTimeout(checkTimer); checkTimer = 0;
       clearTimeout(settleTimer); settleTimer = 0;
       track = target;
-      position = next === 'victory' ? 35.4 : next === 'defeat' ? 56.6 : 0;
+      // Beacon's lead-in precedes each downbeat by 242 ms. Start on a bar
+      // boundary so the result sting lands over the new phrase's pickup.
+      const bar = 240 / 84;
+      position = next === 'victory' ? 12 * bar : next === 'defeat' ? 21 * bar : bookmarks.get(track) || 0;
       loopCount = 0;
     }
     update();
@@ -367,26 +402,34 @@
     dash:.14,pulse:.12,chain:.12,drone:.27,level:.31,warn:.43,jump:.48,click:.045,
     heal:.21,pickup:.062,lock:.12,win:.8,lose:.8};
   const urgent = new Set(['hurt','shieldBreak','warn','elite','level','win','lose','jump']);
+  const weapon = new Set(['shot','missileShot','lanceShot','pulse','dash']);
   function sfx(name,pan = 0) {
     if (!ctx || stopped() || settings.mute || !settings.fx || !Object.hasOwn(throttle,name)) return false;
-    const now = ctx.currentTime;
-    if (now - (cues.get(name) ?? -10) < throttle[name] || playing.size > (urgent.has(name) ? 54 : 32)) return false;
+    const now = ctx.currentTime, important = urgent.has(name), gap = now - (cues.get(name) ?? -10);
+    const limit = name === 'warn' ? Infinity : important ? 54 : weapon.has(name) ? 40 : 30;
+    if (gap < throttle[name] || playing.size > limit) return false;
     cues.set(name,now);
     const balance = clamp(Number(pan) || 0,-1,1)*.72;
-    const jitter = 1 + (Math.random()-.5)*.12;
-    if (urgent.has(name)) {
-      fade(attenuator.gain,.54,.035);
-      attenuator.gain.setTargetAtTime(1,now+.16,.17);
+    const jitter = 1 + (Math.random()-.5)*.16;
+    if (important) {
+      // Both warning pulses must clear the weapons, even if another cue
+      // (e.g. shield break) arrives between them.
+      if (name === 'warn') warningUntil = now + .29;
+      const release = Math.max(warningUntil,now + .16);
+      fade(combat.gain,warningUntil > now ? .32 : .56,.013);
+      combat.gain.setTargetAtTime(1,release,.115);
+      fade(attenuator.gain,duckGain(),.03);
+      attenuator.gain.setTargetAtTime(1,release,.17);
       if (fileMode && local && wantsMusic()) {
         clearTimeout(duckTimer);
         duckTimer = setTimeout(() => {
           duckTimer = 0;
           if (wantsMusic()) localVolume(.38);
-        },180);
+        },(release-now)*1000);
         localVolume(.045);
       }
     }
-    function emit(type,hz,end,duration,vol,delay=0,attack=.005,stereo=balance) {
+    function emit(type,hz,end,duration,vol,delay=0,attack=.005,stereo=balance,travel=0,hold=0) {
       const start = now + delay, finish = start + duration;
       const gain = ctx.createGain(), isNoise = type === 'air' || type === 'rumble';
       const voice = isNoise ? ctx.createBufferSource() : ctx.createOscillator();
@@ -400,57 +443,119 @@
         filter.frequency.exponentialRampToValueAtTime(end,finish);
         voice.connect(filter).connect(gain);
       } else {
-        voice.type = type;
+        if (type === 'plasma') voice.setPeriodicWave(plasma);
+        else voice.type = type;
         voice.frequency.setValueAtTime(hz,start);
         voice.frequency.exponentialRampToValueAtTime(end,finish);
         voice.connect(gain);
       }
+      // Direct mono upmix duplicates the signal. Match the equal-power
+      // panner at centre so crossing the reticle doesn't add 3 dB.
+      const spatial = (stereo || travel) && ctx.createStereoPanner;
+      if (!spatial) vol *= Math.SQRT1_2;
       gain.gain.setValueAtTime(0,start);
       gain.gain.linearRampToValueAtTime(vol,start + attack);
+      if (hold) gain.gain.linearRampToValueAtTime(vol*.64,start + attack + hold);
       gain.gain.exponentialRampToValueAtTime(.0001,finish);
-      if (stereo && ctx.createStereoPanner) {
+      const destination = important ? effects : combat;
+      if (spatial) {
         panner = ctx.createStereoPanner();
-        panner.pan.value = clamp(stereo,-1,1);
-        gain.connect(panner).connect(effects);
-      } else gain.connect(effects);
+        panner.pan.setValueAtTime(clamp(stereo,-1,1),start);
+        if (travel) panner.pan.linearRampToValueAtTime(clamp(stereo+travel,-1,1),start+duration*.55);
+        gain.connect(panner).connect(destination);
+      } else gain.connect(destination);
       playing.add(voice);
       voice.onended = () => {
         playing.delete(voice);
         voice.disconnect(); gain.disconnect(); filter?.disconnect(); panner?.disconnect();
       };
-      voice.start(start);
+      // The noise bed is longer than every effect. Vary the grain on each hit.
+      if (isNoise) voice.start(start,Math.random()*(noise.duration-duration-.02));
+      else voice.start(start);
       voice.stop(finish + .01);
     }
     const tone = (...args) => emit('sine',...args);
     const air = (...args) => emit('air',...args);
     const bass = (...args) => emit('rumble',...args);
     switch (name) {
-      case 'shot': emit('triangle',205*jitter,54,.118,.12,0,.002); air(4200,490,.099,.105); break;
-      case 'lanceShot': emit('triangle',198,325,.19,.076,0,.015);
-        tone(1190*jitter,363,.22,.095,.02,.008); air(1700,5200,.19,.08,0,.025); break;
-      case 'missileShot':
-        [0,.048].forEach((d,i)=>{
-          const pan=clamp(balance+(i?.23:-.23),-1,1);
-          air(640,4100,.23,.143,d,.024,pan); emit('triangle',138*jitter,49,.15,.11,d,.004,pan);
-        });break;
-      case 'hit': air(3450*jitter,620,.13,.139); emit('triangle',275*jitter,88,.093,.113); break;
+      case 'shot': {
+        // Alternating coils, initial capacitor crack and a lighter sustained burst.
+        const side=++barrel%2 ? -1 : 1, muzzle=balance*.78+side*.22;
+        const accent=gap>.36 ? 1.22 : barrel%4===0 ? 1.06 : .91;
+        emit('plasma',(side<0?950:1140)*jitter,117,.122,.103*accent,0,.0015,muzzle,-side*.19,.012);
+        tone(184*jitter,54,.165,.143*accent,0,.003,muzzle,0,.009);
+        air(6300*jitter,530,.078,.15,.001,.001,muzzle);
+        if (accent>1) air(1130,3700*jitter,.095,.072,.04,.012,muzzle,-side*.36);
+        break;
+      }
+      case 'lanceShot': {
+        // A short magnetic snap into a sustained two-sided shearing beam.
+        tone(219*jitter,42,.43,.185,0,.004);
+        air(7300,630,.145,.23,0,.002);
+        emit('plasma',510*jitter,119,.32,.092,0,.009,balance,0,.041);
+        for (const side of [-1,1]) {
+          const edge=balance*.75+side*.2;
+          tone((1460+side*36)*jitter,263+side*8,.385,.054,.012,.022,edge,side*.56,.066);
+          air(1100,6100*jitter,.36,.083,.031,.07,edge,side*.48,.042);
+        }
+        tone(815*jitter,288,.32,.031,.176,.034,-balance*.3);
+        break;
+      }
+      case 'missileShot': {
+        // Sequential ejector clacks, then separate motors opening outwards.
+        const interval=.061*jitter;
+        for (const side of [-1,1]) {
+          const start=side>0?interval:0, port=balance*.75+side*.16;
+          emit('triangle',192*jitter,42,.194,.176,start,.002,port,0,.012);
+          air(4900*jitter,920,.084,.165,start,.002,port);
+          bass(1800,112,.43,.295,start+.011,.027,port,side*.56,.073);
+          air(480,4800*jitter,.44,.16,start+.027,.061,port,side*.7,.103);
+          tone(370+side*26,920*jitter,.34,.042,start+.037,.039,port,side*.62,.044);
+        }
+        break;
+      }
+      case 'hit':
+        air(3890*jitter,740,.11,.125); emit('triangle',295*jitter,91,.103,.112);
+        if (gap>.2) tone((1530+Math.random()*1700)*jitter,1160,.125,.041,.007,.001,balance,-balance*.42);
+        break;
       case 'shieldHit': tone(940*jitter,428,.24,.166); tone(1304,746,.154,.063);
         air(5000,1780,.124,.079); break;
-      case 'shieldBreak': bass(2040,119,.48,.31); emit('triangle',646,100,.41,.2,0,.003);
-        air(7100,820,.32,.2,.016); tone(368,164,.3,.102,.12); break;
+      case 'shieldBreak':
+        bass(2040,119,.48,.31); emit('plasma',646,86,.41,.173,0,.003);
+        air(7100,820,.32,.2,.016); tone(368,164,.3,.102,.12);
+        [2650,1770,3210,1390].forEach((hz,i)=>{
+          const side=i%2?1:-1;
+          tone(hz*jitter,hz*.69,.21+i*.04,.043-i*.004,.03+i*.047,.001,balance*.55+side*.25,side*.46);
+        });break;
       case 'hurt': bass(1800,122,.52,.385); emit('triangle',222,47,.49,.24); tone(510,415,.18,.08,.04); break;
-      case 'boom': bass(1440*jitter,43,.78,.43); tone(154*jitter,34,.64,.215);
-        air(4400,192,.31,.17,.017); bass(566*jitter,86,.37,.095,.128); break;
+      case 'boom': {
+        const scale=gap>.35 ? 1 : .74, direction=balance>0?-1:1;
+        bass(2080*jitter,53,.67*jitter,.39*scale,0,.006,balance,0,.033);
+        tone(147*jitter,34,.57,.22*scale,0,.005,balance*.45);
+        air(5400*jitter,273,.24,.19*scale,.005,.003);
+        if (gap>.23) {
+          bass(796*jitter,71,.6,.215,.107*jitter,.019,balance,direction*.53);
+          air(2400*jitter,573,.21,.126,.136,.004,balance,direction*.79);
+          air(3930*jitter,1300,.16,.097,.225*jitter,.003,balance*.3,-direction*.47);
+        }
+        break;
+      }
       case 'elite': emit('triangle',127,80,.94,.24); tone(220,192,.81,.096,.16); bass(2300,120,.53,.26); break;
       case 'shield': tone(198,1090,.47,.135); tone(702,1412,.56,.061,.035); air(440,1880,.42,.098); break;
       case 'scan': tone(1320,1350,.55,.095); tone(1320,1300,.6,.043,.168); air(380,1360,.42,.076); break;
-      case 'dash': air(520,6300,.275,.199,0,.036); tone(131,843,.238,.09);
-        bass(520,49,.44,.29,.056); air(4250,500,.2,.14,.13); break;
+      case 'dash':
+        tone(128*jitter,910,.224,.113,0,.007,balance,0,.04);
+        bass(870,52,.48,.31,.048,.012,balance,0,.047);
+        for (const side of [-1,1]) {
+          air(410,6450,.24,.165,0,.046,side*.79,-side*.68,.054);
+          air(5100,220,.43,.16,.103,.022,side*.07,side*.87,.045);
+          tone(668+side*29,79,.31,.048,.094,.021,side*.15,side*.77);
+        }break;
       case 'pulse': tone(670,42,.58,.24); tone(142,60,.45,.14,.08); air(3600,370,.35,.18); break;
       case 'chain': [0,.066,.133].forEach((d,i) => {air(4800,850,.135,.15,d,.002,i===1?.37:-.37);tone(1750-i*130,340,.09,.055,d);}); break;
       case 'drone': emit('triangle',140,510,.41,.095,0,.08); tone(396,850,.32,.062,.13); break;
       case 'level': tone(660,659,.64,.125); tone(990,989,.55,.078,.024); tone(1322,1320,.72,.052,.065); break;
-      case 'warn': [0,.16].forEach(d => {emit('triangle',920,805,.136,.144,d);tone(452,410,.141,.115,d);}); break;
+      case 'warn': [0,.16].forEach(d => {emit('triangle',920,805,.136,.2,d,.004,balance,0,.016);tone(452,410,.141,.143,d);}); break;
       case 'jump': bass(95,3200,.92,.32,0,.36); tone(65,760,.8,.19,0,.23); tone(710,60,.97,.21,.71); air(5340,200,1.18,.24,.68); break;
       case 'click': tone(1060,770,.064,.071); air(2800,1510,.06,.061); break;
       case 'heal': tone(491,738,.32,.092); tone(978,1450,.43,.051,.055); break;

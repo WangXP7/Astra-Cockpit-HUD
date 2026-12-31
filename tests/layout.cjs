@@ -35,7 +35,8 @@ const sizes=[[320,568],[360,640],[375,667],[390,844],[412,915],[568,320],[640,36
             if(!b.width||!b.height)continue;
             const name=el.id||el.dataset.do||el.className;
             if(b.left<area.left-eps||b.right>area.right+eps||!menu&&(b.top<area.top-eps||b.bottom>area.bottom+eps))issues.push('out '+name);
-            if(el.matches('button,#title,#stage,.reading,#taskName,#taskTip,#version')&&el.scrollWidth>el.clientWidth+eps)issues.push('clip '+name+' '+el.scrollWidth+'/'+el.clientWidth);
+            // Orbital labels intentionally extend beyond circular hit targets. tests/atlas.cjs checks them separately.
+            if(!el.matches('.orbit-pin')&&el.matches('button,#title,#stage,.reading,#taskName,#taskTip,#version')&&el.scrollWidth>el.clientWidth+eps)issues.push('clip '+name+' '+el.scrollWidth+'/'+el.clientWidth);
             if(!menu&&el.matches('button,a,input')){
               const target=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
               if(!el.contains(target))issues.push('blocked '+name+' by '+(target?.id||target?.className||target?.tagName));

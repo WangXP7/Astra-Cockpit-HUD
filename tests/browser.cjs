@@ -27,7 +27,7 @@ async function check(){
     if(process.argv[3])assert.equal(ver,'V'+process.argv[3]);
     const resources=await p.evaluate(async()=>{
       const req=[...document.querySelectorAll('script[src],link[rel=stylesheet]')];
-      const files=await Promise.all(['deep-space.png','ember.png','ice.png','rift.png','keyart.png','command-hangar.webp','orbital-dock.webp'].map(async key=>{
+      const files=await Promise.all(['deep-space.png','ember.png','ice.png','rift.png','keyart.png','command-hangar.webp','orbital-dock.webp','stellar-cloud.webp','anomalies.webp','worlds.webp'].map(async key=>{
         const img=new Image();img.src='assets/'+key;await img.decode();return img.naturalWidth;
       }));
       return {scripts:req.length,files}

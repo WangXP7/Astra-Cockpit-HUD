@@ -68,9 +68,10 @@
     const top=keep?$('panel').scrollTop:0;
     const focus=keep&&document.activeElement.matches('#panel button:focus-visible')?document.activeElement.dataset:null;
     const p=pick;
+    YiQiAtlas.close();
     $('panel').dataset.view=route==='end'?g.flight:route||'flight';
     switch(route){
-      case 'map':U.map(p.sector,p.practice,p.voyage);break;
+      case 'map':YiQiAtlas.open(p);break;
       case 'sim':U.sim();break;
       case 'brief':U.briefing(p.id,p.practice,p.index,p.drill);A.prime(p.sector);break;
       case 'hangar':U.hangar();break;
@@ -155,6 +156,7 @@
     }
   }
   function enter(game,start=0){
+    YiQiAtlas.close();
     g=game;report=null;resultMark=null;simStart=start;route=null;history=[];prev='';stageID='';last=acc=0;uiTime=0;clearInput();
     $('home').hidden=true;$('bridge').hidden=false;U.close();display.reset();U.sync();
     if(g.flight!=='battle'){U.stage(g);resize()}
@@ -216,11 +218,22 @@
         const practice=type==='simMap'||type==='simVoyages',voyage=type==='voyages'||type==='simVoyages';
         const slot=S.summary(practice?true:voyage?'voyage':false);
         const ix=slot&&!!missions[slot.id].voyage===voyage?slot.id:voyage?72:practice?0:S.unlocked();
+        // Returning directly from simulator navigation replaces that detour.
+        if(route==='map'&&pick.practice&&!practice&&history.at(-1)?.route==='sim'){
+          history.pop();
+          if(history.at(-1)?.route==='map')history.pop();
+        }
         const sector=route==='map'||route==='logbook'?pick.sector:missions[ix].sector;
-        show('map',false,{id:ix,sector,index:0,practice,voyage});break
+        const view=route==='map'?{local:pick.local,camera:pick.local?null:pick.camera,overview:pick.overview}:{};
+        show('map',false,{id:ix,sector,index:0,practice,voyage,...view});break
       }
-      case 'sector':pick.sector=n;render(true);break;
-      case 'select':brief(n,pick.practice);break;
+      case 'sector':
+        if(!pick.local)pick.overview=pick.camera;
+        pick.sector=n;pick.local=true;pick.camera=null;render();break;
+      case 'galaxy':pick.local=false;pick.camera=pick.overview;render();break;
+      case 'select':
+        if(!missions[n]||!pick.practice&&!missions[n].voyage&&n>S.unlocked())break;
+        pick.id=n;brief(n,pick.practice);break;
       case 'rule':{
         const m=missions.find(m=>m.rule===id);
         if(m)brief(m.id,true,id==='boss'?m.stages.length-1:0);
@@ -296,7 +309,7 @@
     catch{U.toast('无法读取文件')}
   });
   document.addEventListener('click',ev=>{
-    const el=ev.target.closest('[data-do]');if(!el||el.disabled||!el.isConnected)return;
+    const el=ev.target.closest('[data-do]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true'||!el.isConnected)return;
     const type=el.dataset.do;if(type==='cast'&&ev.detail!==0)return;
     A.unlock();
     if(!['mute','cast','choose','jump','pause','pilotPower','lock'].includes(type))A.sfx('click');
@@ -348,7 +361,7 @@
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
     const k=e.code;
     if(k==='Tab'&&route){
-      const list=[...$('panel').querySelectorAll('button:enabled,a,input')];
+      const list=[...$('panel').querySelectorAll('button:enabled,a,input')].filter(el=>el.getClientRects().length);
       if(!list.length)return;
       if(e.shiftKey&&[list[0],$('panel')].includes(e.target)){e.preventDefault();list.at(-1).focus()}
       else if(!e.shiftKey&&e.target===list.at(-1)){e.preventDefault();list[0].focus()}
@@ -366,7 +379,13 @@
     if(k==='KeyF')act('fullscreen');
     else if(k==='KeyM')act('mute');
     else if(k==='Enter'&&route==='transit')act('jump');
-    else if(k==='Enter'&&route==='brief')act('start');
+    else if(k==='Enter'&&route==='brief'){
+      const key=slotFor(pick.id,pick.practice),slot=S.summary(key);
+      if(pick.mark!==S.mark(key))conflict();
+      else if(!slot)act('start');
+      else if(slot.id===pick.id)load(key);
+      else U.toast('已有未完成航段，请点「重新出发」确认替换');
+    }
     else if(k==='Enter'&&route==='pause')resumeGame();
     else if(k==='Enter'&&!g&&!route)act('play');
     else if(route==='upgrade'&&key>=1&&key<=3){

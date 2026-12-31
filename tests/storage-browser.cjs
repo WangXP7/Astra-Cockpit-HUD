@@ -101,7 +101,7 @@ const current='yiqi.beacon.state';
     assert.equal((await snap(a)).profile.next,0);
     // The selected mission is still valid but the slot changed while its brief was open.
     await replace(unlocked);await a.waitForFunction(()=>YiQiFlight.snapshot().profile.next===2);
-    await act(a,'map');await act(a,'select',0);await replace(backup);
+    await act(a,'map');await act(a,'sector',0);await act(a,'select',0);await replace(backup);
     await a.waitForFunction(()=>YiQiFlight.snapshot().profile.next===0);
     await act(a,'start');assert.equal((await snap(a)).screen,'conflict');
     await act(a,'home');assert.equal((await disk(a)).slots[0].data.stats.casts.scan,1);
